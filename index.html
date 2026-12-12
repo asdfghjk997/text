@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#09090b">
     <title>PulseChat — Real-Time Social, Group Chats, Voice & Video Calls</title>
     <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><text x='32' y='44' font-size='34' text-anchor='middle'>💬</text></svg>">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%234f46e5'/><text x='90' y='122' font-size='96' text-anchor='middle'>💬</text></svg>">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
     <link id="pwa-manifest" rel="manifest" href="">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="loadFallbackMqtt()"></script>
@@ -86,6 +86,52 @@
             100% { transform: translate(-50%, 0); opacity: 1; }
         }
         .ios-banner-anim { animation: iosBannerDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* Authentic iPhone iMessage Typing Bubble */
+        .imessage-typing-bubble {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 11px 15px;
+            border-radius: 18px 18px 18px 5px;
+            background: rgba(58, 58, 62, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+        }
+        .imessage-typing-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: -6px;
+            width: 12px;
+            height: 14px;
+            background: rgba(58, 58, 62, 0.92);
+            border-bottom-right-radius: 12px;
+            clip-path: polygon(100% 0, 100% 100%, 0 100%);
+        }
+        .imessage-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background-color: #d4d4d8;
+            animation: imessageDotWave 1.35s infinite ease-in-out;
+        }
+        .imessage-dot:nth-child(2) { animation-delay: 0.18s; }
+        .imessage-dot:nth-child(3) { animation-delay: 0.36s; }
+        @keyframes imessageDotWave {
+            0%, 60%, 100% {
+                transform: translateY(0) scale(0.92);
+                opacity: 0.42;
+            }
+            30% {
+                transform: translateY(-3.5px) scale(1.12);
+                opacity: 1;
+            }
+        }
+
         .mirror-video { transform: scaleX(-1); }
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -152,7 +198,7 @@
             </button>
 
             <!-- Cross-Tab & iPhone Notifications Toggle -->
-            <button id="btn-notif-perm" onclick="handleNotificationButtonClick()" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold transition" title="Enable Notifications (Desktop & iPhone)">
+            <button id="btn-notif-perm" onclick="handleNotificationButtonClick()" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold transition" title="Enable Lock-Screen & Background Notifications">
                 🔔
                 <span id="notif-status-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
             </button>
@@ -162,9 +208,10 @@
                 🎨
             </button>
 
-            <!-- Profile Name & Status Edit -->
-            <button onclick="openModal('profile-modal')" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold transition" title="Edit Profile & Status">
-                👤
+            <!-- Profile Customization Button -->
+            <button onclick="openModal('profile-modal')" id="nav-profile-btn" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 flex items-center gap-1.5 text-xs font-semibold transition" title="Customize Your Profile">
+                <span id="nav-my-avatar" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold text-white overflow-hidden bg-indigo-600">U</span>
+                <span class="hidden md:inline text-zinc-200">Profile</span>
             </button>
 
             <!-- Subtle Admin Access Trigger -->
@@ -178,7 +225,7 @@
     <div id="ios-setup-bar" class="hidden px-3 py-2 bg-indigo-950/95 border-b border-indigo-400/35 text-xs flex items-center justify-between gap-2 z-30 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
             <span class="text-sm shrink-0">📱</span>
-            <span class="text-indigo-100 truncate"><strong>iPhone Alerts:</strong> Tap <span class="underline font-bold cursor-pointer" onclick="openModal('ios-notif-modal')">How to Enable Lock-Screen Notifications</span></span>
+            <span class="text-indigo-100 truncate"><strong>iPhone Lock-Screen Alerts:</strong> Tap <span class="underline font-bold cursor-pointer" onclick="openModal('ios-notif-modal')">How to Enable Off-App Notifications</span></span>
         </div>
         <button onclick="dismissIosSetupBar()" class="text-zinc-300 hover:text-white text-xs font-bold px-1.5 shrink-0">✕</button>
     </div>
@@ -269,14 +316,14 @@
 
             <!-- Active Conversation Header -->
             <div id="chat-header" class="h-14 px-4 border-b border-white/10 glass-surface flex items-center justify-between gap-3 shrink-0">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div id="active-chat-avatar" class="w-9 h-9 rounded-xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center font-extrabold text-sm text-indigo-300 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="handleHeaderTitleClick()">
+                    <div id="active-chat-avatar" class="w-9 h-9 rounded-xl bg-indigo-500/25 border border-indigo-400/30 flex items-center justify-center font-extrabold text-sm text-indigo-300 shrink-0 overflow-hidden">
                         🌐
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <h2 id="active-chat-title" class="font-extrabold text-sm text-white truncate">Global Lounge</h2>
-                            <span id="active-chat-code-pill" class="hidden px-2 py-0.5 rounded-md bg-white/10 mono text-[10px] text-indigo-300 cursor-pointer" onclick="copyActiveGroupCode()" title="Click to copy Group Invite Code">GRP-0000</span>
+                            <span id="active-chat-code-pill" class="hidden px-2 py-0.5 rounded-md bg-white/10 mono text-[10px] text-indigo-300 cursor-pointer" onclick="event.stopPropagation(); copyActiveGroupCode()" title="Click to copy Group Invite Code">GRP-0000</span>
                         </div>
                         <div id="active-chat-subtitle" class="text-[11px] text-zinc-400 truncate">Public global room • Text, files, links, GIFs & calls anywhere</div>
                     </div>
@@ -320,7 +367,7 @@
                 <div id="call-participants-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-52 overflow-y-auto"></div>
             </div>
 
-            <!-- MESSAGES FEED -->
+            <!-- MESSAGES FEED (Includes iPhone iMessage Typing Bubble at bottom) -->
             <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
 
             <!-- BLOCKED USER NOTICE BAR -->
@@ -329,8 +376,7 @@
                 <button onclick="toggleBlockActiveDmUser()" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold">Unblock</button>
             </div>
 
-            <!-- TYPING INDICATOR & REPLY PREVIEW BAR -->
-            <div id="typing-bar" class="hidden px-4 py-1 text-[11px] text-indigo-300 italic shrink-0"></div>
+            <!-- REPLY PREVIEW BAR -->
             <div id="reply-bar" class="hidden px-4 py-2 bg-indigo-950/70 border-t border-indigo-400/25 flex items-center justify-between text-xs shrink-0">
                 <div class="truncate">
                     <span class="text-indigo-300 font-bold">Replying to <span id="reply-target-name">User</span>:</span>
@@ -421,11 +467,11 @@
     <div id="ios-notif-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('ios-notif-modal')">
         <div class="glass-card rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl border border-indigo-400/30">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-white">📱 Enable Notifications on iPhone</h3>
+                <h3 class="text-base font-extrabold text-white">📱 Off-App & Lock-Screen Alerts</h3>
                 <button onclick="closeModal('ios-notif-modal')" class="text-zinc-400 hover:text-white font-bold">✕</button>
             </div>
             <p class="text-xs text-zinc-300 leading-relaxed">
-                Apple iOS requires web apps to be added to your <strong>Home Screen</strong> before iPhone can show lock-screen and banner notifications:
+                To get iPhone lock-screen and banner alerts even when you switch to other apps:
             </p>
             <div class="space-y-2.5 text-xs">
                 <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
@@ -438,7 +484,7 @@
                 </div>
                 <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
                     <span class="w-6 h-6 rounded-full accent-btn flex items-center justify-center font-extrabold text-white shrink-0">3</span>
-                    <div>Open <strong>PulseChat</strong> from your iPhone Home Screen and tap the <strong>🔔 bell icon</strong> to tap <strong>Allow</strong>!</div>
+                    <div>Open <strong>PulseChat</strong> from your iPhone Home Screen, tap <strong>🔔</strong> and tap <strong>Allow</strong>. Keep PulseChat open in your App Switcher (don't swipe-close it) so alerts arrive while you use other apps!</div>
                 </div>
             </div>
             <div class="flex gap-2">
@@ -524,43 +570,143 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL 4: PROFILE & STATUS SETTINGS ==================== -->
-    <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('profile-modal')">
-        <div class="glass-card rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
+    <!-- ==================== MODAL 4: CUSTOMIZE YOUR PROFILE ==================== -->
+    <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeModal('profile-modal')">
+        <div class="glass-card rounded-3xl p-5 sm:p-6 w-full max-w-md space-y-4 shadow-2xl border border-white/15 my-auto max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-white">👤 Your Social Profile</h3>
+                <h3 class="text-base font-extrabold text-white">✨ Customize Your Profile</h3>
                 <button onclick="closeModal('profile-modal')" class="text-zinc-400 hover:text-white font-bold">✕</button>
             </div>
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Display Name</label>
-                <input id="profile-name-input" type="text" maxlength="20"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400 select-text">
+
+            <!-- Live Profile Card Preview -->
+            <div class="rounded-2xl overflow-hidden border border-white/15 bg-black/50">
+                <div id="profile-preview-banner" class="h-14 w-full transition-colors" style="background: linear-gradient(135deg, #6366f1, #312e81);"></div>
+                <div class="px-4 pb-3.5 -mt-7">
+                    <div class="flex items-end justify-between">
+                        <div class="relative">
+                            <div id="profile-preview-avatar" class="w-14 h-14 rounded-2xl border-4 border-zinc-950 flex items-center justify-center text-xl font-black text-white overflow-hidden shadow-lg" style="background: #6366f1;">
+                                U
+                            </div>
+                            <span id="profile-preview-dot" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-zinc-950 bg-emerald-400"></span>
+                        </div>
+                        <span id="profile-preview-tag" class="mono text-[11px] font-bold text-zinc-400">User#0000</span>
+                    </div>
+                    <div class="mt-2">
+                        <div id="profile-preview-name" class="text-sm font-extrabold text-white">User</div>
+                        <div id="profile-preview-status" class="text-[11px] text-indigo-300 mt-0.5">Ready to chat & FaceTime</div>
+                        <div id="profile-preview-bio" class="text-[11px] text-zinc-400 mt-1 line-clamp-2"></div>
+                    </div>
+                </div>
             </div>
-            <div>
-                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Availability</label>
-                <select id="profile-presence-select" class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400">
-                    <option value="online">🟢 Online</option>
-                    <option value="idle">🌙 Idle</option>
-                    <option value="dnd">⛔ Do Not Disturb (Mute Popups)</option>
-                </select>
+
+            <!-- Avatar Mode & Upload -->
+            <div class="space-y-2">
+                <label class="block text-[11px] font-bold uppercase text-zinc-400">Profile Picture & Emoji Avatar</label>
+                <div class="flex items-center gap-2">
+                    <label class="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer text-xs font-bold text-center text-white transition">
+                        📷 Upload Photo
+                        <input type="file" accept="image/*" class="hidden" onchange="handleProfileAvatarUpload(event)">
+                    </label>
+                    <button type="button" onclick="resetProfileAvatarToInitial()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-bold text-zinc-300 transition">
+                        🔤 Initial
+                    </button>
+                </div>
+                <!-- Quick Emoji Avatars -->
+                <div class="flex items-center gap-1.5 overflow-x-auto py-1">
+                    <button type="button" onclick="selectProfileEmoji('😎')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">😎</button>
+                    <button type="button" onclick="selectProfileEmoji('🚀')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">🚀</button>
+                    <button type="button" onclick="selectProfileEmoji('🦊')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">🦊</button>
+                    <button type="button" onclick="selectProfileEmoji('🐼')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">🐼</button>
+                    <button type="button" onclick="selectProfileEmoji('🎮')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">🎮</button>
+                    <button type="button" onclick="selectProfileEmoji('👑')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">👑</button>
+                    <button type="button" onclick="selectProfileEmoji('🔥')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">🔥</button>
+                    <button type="button" onclick="selectProfileEmoji('⚡')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">⚡</button>
+                    <button type="button" onclick="selectProfileEmoji('🎧')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">🎧</button>
+                    <button type="button" onclick="selectProfileEmoji('🦋')" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-base shrink-0">🦋</button>
+                </div>
             </div>
+
+            <!-- Theme & Banner Accent Color -->
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1.5">Profile Banner & Ring Color</label>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" onclick="selectProfileColor('#6366f1')" class="w-7 h-7 rounded-full border-2 border-white/40" style="background:#6366f1;" title="Indigo"></button>
+                    <button type="button" onclick="selectProfileColor('#e11d48')" class="w-7 h-7 rounded-full border-2 border-white/40" style="background:#e11d48;" title="Crimson Rose"></button>
+                    <button type="button" onclick="selectProfileColor('#10b981')" class="w-7 h-7 rounded-full border-2 border-white/40" style="background:#10b981;" title="Emerald"></button>
+                    <button type="button" onclick="selectProfileColor('#0ea5e9')" class="w-7 h-7 rounded-full border-2 border-white/40" style="background:#0ea5e9;" title="Sky Blue"></button>
+                    <button type="button" onclick="selectProfileColor('#a855f7')" class="w-7 h-7 rounded-full border-2 border-white/40" style="background:#a855f7;" title="Violet"></button>
+                    <button type="button" onclick="selectProfileColor('#f59e0b')" class="w-7 h-7 rounded-full border-2 border-white/40" style="background:#f59e0b;" title="Amber Gold"></button>
+                    <button type="button" onclick="selectProfileColor('#ec4899')" class="w-7 h-7 rounded-full border-2 border-white/40" style="background:#ec4899;" title="Neon Pink"></button>
+                    <input type="color" id="profile-custom-color" value="#6366f1" oninput="selectProfileColor(this.value)" class="w-7 h-7 rounded-full bg-transparent border-0 cursor-pointer" title="Custom Color">
+                </div>
+            </div>
+
+            <!-- Display Name & Availability -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Display Name</label>
+                    <input id="profile-name-input" type="text" maxlength="20" oninput="refreshProfilePreview()"
+                        class="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400 select-text">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Availability</label>
+                    <select id="profile-presence-select" onchange="refreshProfilePreview()" class="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400">
+                        <option value="online">🟢 Online</option>
+                        <option value="idle">🌙 Idle</option>
+                        <option value="dnd">⛔ Do Not Disturb</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Custom Status -->
             <div>
                 <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Custom Status</label>
-                <input id="profile-status-input" type="text" maxlength="40" placeholder="Chilling on PulseChat..."
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400 select-text">
+                <input id="profile-status-input" type="text" maxlength="45" placeholder="Chilling on PulseChat..." oninput="refreshProfilePreview()"
+                    class="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400 select-text">
             </div>
+
+            <!-- Bio / About Me -->
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Bio / About Me</label>
+                <textarea id="profile-bio-input" rows="2" maxlength="120" placeholder="Add a short bio, hobbies, or socials..." oninput="refreshProfilePreview()"
+                    class="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-indigo-400 select-text resize-none"></textarea>
+            </div>
+
+            <!-- Off-App Notifications Status -->
             <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-xs">
                 <div>
-                    <div class="font-bold text-white">🔔 iPhone & Desktop Alerts</div>
+                    <div class="font-bold text-white">🔔 Off-App & Lock-Screen Alerts</div>
                     <div id="profile-notif-state" class="text-[10px] text-zinc-400">Checking permission...</div>
                 </div>
                 <button type="button" onclick="handleNotificationButtonClick()" class="px-3 py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 font-bold text-[11px]">
                     Enable
                 </button>
             </div>
-            <button onclick="saveProfileSettings()" class="w-full py-2.5 rounded-xl accent-btn text-white font-extrabold text-xs">
-                Save Profile
+
+            <button onclick="saveProfileSettings()" class="w-full py-2.5 rounded-xl accent-btn text-white font-extrabold text-xs shadow-lg">
+                Save & Sync Profile
             </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: VIEW USER PROFILE CARD ==================== -->
+    <div id="view-profile-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('view-profile-modal')">
+        <div class="glass-card rounded-3xl overflow-hidden w-full max-w-sm shadow-2xl border border-white/15">
+            <div id="vp-banner" class="h-20 w-full relative" style="background: linear-gradient(135deg, #6366f1, #1e1b4b);">
+                <button onclick="closeModal('view-profile-modal')" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-black/50 hover:bg-black/75 text-white text-xs font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="px-5 pb-5 -mt-9 space-y-3">
+                <div class="flex items-end justify-between">
+                    <div id="vp-avatar" class="w-16 h-16 rounded-2xl border-4 border-zinc-950 flex items-center justify-center text-2xl font-black text-white overflow-hidden shadow-xl bg-indigo-600">U</div>
+                    <span id="vp-tag" class="mono text-xs font-bold text-zinc-400">User#0000</span>
+                </div>
+                <div>
+                    <h3 id="vp-name" class="text-base font-extrabold text-white">User</h3>
+                    <div id="vp-status" class="text-xs text-indigo-300 mt-0.5">Online</div>
+                    <p id="vp-bio" class="text-xs text-zinc-300 mt-2 leading-relaxed"></p>
+                </div>
+                <div id="vp-actions" class="pt-2 grid grid-cols-2 gap-2 text-xs"></div>
+            </div>
         </div>
     </div>
 
@@ -656,15 +802,21 @@
                 discriminator: '0000',
                 tag: 'User#0000',
                 presence: 'online',
-                status: 'Ready to chat & FaceTime'
+                status: 'Ready to chat & FaceTime',
+                bio: '',
+                avatarType: 'initial', // 'initial' | 'emoji' | 'image'
+                avatarEmoji: '😎',
+                avatarImage: '',
+                accentColor: '#6366f1'
             },
             sidebarTab: 'chats',
             activeRoomId: ROOM_GLOBAL,
-            friends: [],          // { tag, name, presence, status }
+            friends: [],          // { tag, name, presence, status, bio, avatarType, avatarEmoji, avatarImage, accentColor }
             incomingRequests: [], // { tag, name }
             blockedUsers: [],     // { tag, name, blockedAt }
             unreadRooms: {},      // roomId -> unread count
             unreadSenders: {},    // senderTag -> unread count
+            typingUsers: {},      // roomId -> { [senderTag]: { name, expiresAt } }
             groups: [
                 {
                     id: ROOM_GLOBAL,
@@ -681,12 +833,12 @@
                         roomId: ROOM_GLOBAL,
                         senderTag: 'PulseBot#0001',
                         senderName: 'PulseBot',
-                        text: 'Welcome to PulseChat! Works anywhere you have internet—share your Friend Tag or Invite Link to text, send GIFs/files, or start live Video & Voice calls across any network.',
+                        text: 'Welcome to PulseChat! Customize your profile, chat with iMessage-style typing bubbles, send GIFs/files, and start live FaceTime Video & Voice calls anywhere.',
                         timestamp: Date.now() - 60000
                     }
                 ]
             },
-            peers: {}, // tag -> { tag, name, presence, status, lastSeen }
+            peers: {}, // tag -> { tag, name, presence, status, bio, avatarType, avatarEmoji, avatarImage, accentColor, lastSeen }
             replyTarget: null,
             christmasMode: false,
             christmasBannerText: 'Merry Christmas! Enjoy festive themes, snowfall, and holiday group chats!',
@@ -699,11 +851,43 @@
         };
 
         /* ============================================================================
-           APPLE IPHONE / IOS DETECTION, PWA MANIFEST & AUDIO UNLOCK
+           PNG ICON GENERATOR (FIXES IOS LOCK-SCREEN NOTIFICATION ICON RENDERING)
+        ============================================================================ */
+        let cachedPngIconUrl = '';
+        function getPngAppIconDataUrl() {
+            if (cachedPngIconUrl) return cachedPngIconUrl;
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 192;
+                canvas.height = 192;
+                const ctx = canvas.getContext('2d');
+                const grad = ctx.createLinearGradient(0, 0, 192, 192);
+                grad.addColorStop(0, '#6366f1');
+                grad.addColorStop(1, '#4338ca');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(0, 0, 192, 192, 42);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 96px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('💬', 96, 102);
+                cachedPngIconUrl = canvas.toDataURL('image/png');
+            } catch (_) {
+                cachedPngIconUrl = '';
+            }
+            return cachedPngIconUrl;
+        }
+
+        /* ============================================================================
+           APPLE IPHONE / IOS DETECTION, SERVICE WORKER, PWA MANIFEST & AUDIO UNLOCK
         ============================================================================ */
         let sharedAudioCtx = null;
         let lastIosBannerAction = null;
         let iosBannerTimeout = null;
+        let swRegistration = null;
 
         function isAppleMobile() {
             const ua = navigator.userAgent || '';
@@ -716,6 +900,11 @@
         }
 
         function setupAppleWebAppManifest() {
+            const pngIcon = getPngAppIconDataUrl();
+            if (pngIcon) {
+                const touchLink = document.getElementById('apple-touch-icon-link');
+                if (touchLink) touchLink.href = pngIcon;
+            }
             try {
                 const manifest = {
                     name: 'PulseChat',
@@ -724,13 +913,10 @@
                     display: 'standalone',
                     background_color: '#09090b',
                     theme_color: '#09090b',
-                    icons: [
-                        {
-                            src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='42' fill='%234f46e5'/><text x='96' y='130' font-size='104' text-anchor='middle'>💬</text></svg>",
-                            sizes: '192x192',
-                            type: 'image/svg+xml'
-                        }
-                    ]
+                    icons: pngIcon ? [
+                        { src: pngIcon, sizes: '192x192', type: 'image/png' },
+                        { src: pngIcon, sizes: '512x512', type: 'image/png' }
+                    ] : []
                 };
                 const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
                 const manifestUrl = URL.createObjectURL(blob);
@@ -738,7 +924,13 @@
                 if (link) link.href = manifestUrl;
             } catch (_) {}
 
-            // Show subtle iPhone Home-Screen guide bar if opened in iPhone Safari browser
+            // Register Service Worker if present on host (enables SW showNotification on iOS 16.4+)
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                navigator.serviceWorker.register('./sw.js').then(reg => {
+                    swRegistration = reg;
+                }).catch(() => {});
+            }
+
             if (isAppleMobile() && !isStandalonePWA()) {
                 const dismissed = sessionStorage.getItem('ios_setup_dismissed');
                 if (!dismissed) {
@@ -754,7 +946,6 @@
             if (bar) bar.classList.add('hidden');
         }
 
-        // Unlock Web Audio on first tap/click so iPhone Safari allows chimes & ringtones
         function unlockIosAudioEngine() {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -765,7 +956,6 @@
                 if (sharedAudioCtx.state === 'suspended') {
                     sharedAudioCtx.resume().catch(() => {});
                 }
-                // Play a 1-sample silent buffer to permanently unlock iOS audio hardware
                 const buffer = sharedAudioCtx.createBuffer(1, 1, 22050);
                 const source = sharedAudioCtx.createBufferSource();
                 source.buffer = buffer;
@@ -800,6 +990,180 @@
                 openDmRoom(peerTag, peerName);
             } else if (roomId) {
                 selectRoom(roomId);
+            }
+        }
+
+        /* ============================================================================
+           CUSTOM AVATAR & PROFILE HELPERS
+        ============================================================================ */
+        function getUserProfileData(tag, fallbackName = '') {
+            if (tag === state.me.tag) return state.me;
+            const peer = state.peers[tag];
+            const friend = state.friends.find(f => f.tag === tag);
+            return {
+                tag,
+                name: (peer && peer.name) || (friend && friend.name) || fallbackName || tag.split('#')[0],
+                presence: (peer && peer.presence) || (friend && friend.presence) || 'online',
+                status: (peer && peer.status) || (friend && friend.status) || 'PulseChat User',
+                bio: (peer && peer.bio) || (friend && friend.bio) || '',
+                avatarType: (peer && peer.avatarType) || (friend && friend.avatarType) || 'initial',
+                avatarEmoji: (peer && peer.avatarEmoji) || (friend && friend.avatarEmoji) || '😎',
+                avatarImage: (peer && peer.avatarImage) || (friend && friend.avatarImage) || '',
+                accentColor: (peer && peer.accentColor) || (friend && friend.accentColor) || '#6366f1'
+            };
+        }
+
+        function renderAvatarInnerHtml(user) {
+            if (user.avatarType === 'image' && user.avatarImage) {
+                return `<img src="${user.avatarImage}" alt="${escapeHtml(user.name)}" class="w-full h-full object-cover">`;
+            }
+            if (user.avatarType === 'emoji' && user.avatarEmoji) {
+                return `<span>${escapeHtml(user.avatarEmoji)}</span>`;
+            }
+            return `<span>${escapeHtml((user.name || 'U')[0].toUpperCase())}</span>`;
+        }
+
+        let draftProfile = null;
+
+        function syncDraftFromMe() {
+            draftProfile = {
+                name: state.me.name,
+                presence: state.me.presence,
+                status: state.me.status,
+                bio: state.me.bio || '',
+                avatarType: state.me.avatarType || 'initial',
+                avatarEmoji: state.me.avatarEmoji || '😎',
+                avatarImage: state.me.avatarImage || '',
+                accentColor: state.me.accentColor || '#6366f1'
+            };
+        }
+
+        function handleProfileAvatarUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    // Compress avatar to 128x128 JPEG so it syncs fast over global MQTT
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 128;
+                    canvas.height = 128;
+                    const ctx = canvas.getContext('2d');
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 128, 128);
+                    draftProfile.avatarType = 'image';
+                    draftProfile.avatarImage = canvas.toDataURL('image/jpeg', 0.74);
+                    refreshProfilePreview();
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function selectProfileEmoji(emoji) {
+            if (!draftProfile) syncDraftFromMe();
+            draftProfile.avatarType = 'emoji';
+            draftProfile.avatarEmoji = emoji;
+            refreshProfilePreview();
+        }
+
+        function resetProfileAvatarToInitial() {
+            if (!draftProfile) syncDraftFromMe();
+            draftProfile.avatarType = 'initial';
+            draftProfile.avatarImage = '';
+            refreshProfilePreview();
+        }
+
+        function selectProfileColor(hex) {
+            if (!draftProfile) syncDraftFromMe();
+            draftProfile.accentColor = hex;
+            const picker = document.getElementById('profile-custom-color');
+            if (picker) picker.value = hex;
+            refreshProfilePreview();
+        }
+
+        function refreshProfilePreview() {
+            if (!draftProfile) syncDraftFromMe();
+            const nameVal = (document.getElementById('profile-name-input').value || '').trim().replace(/#/g, '') || state.me.name;
+            const presenceVal = document.getElementById('profile-presence-select').value;
+            const statusVal = (document.getElementById('profile-status-input').value || '').trim();
+            const bioVal = (document.getElementById('profile-bio-input').value || '').trim();
+
+            draftProfile.name = nameVal;
+            draftProfile.presence = presenceVal;
+            draftProfile.status = statusVal;
+            draftProfile.bio = bioVal;
+
+            const banner = document.getElementById('profile-preview-banner');
+            const avatar = document.getElementById('profile-preview-avatar');
+            const dot = document.getElementById('profile-preview-dot');
+            const tagEl = document.getElementById('profile-preview-tag');
+            const nameEl = document.getElementById('profile-preview-name');
+            const statusEl = document.getElementById('profile-preview-status');
+            const bioEl = document.getElementById('profile-preview-bio');
+
+            if (banner) banner.style.background = `linear-gradient(135deg, ${draftProfile.accentColor}, #18181b)`;
+            if (avatar) {
+                avatar.style.background = draftProfile.accentColor;
+                avatar.innerHTML = renderAvatarInnerHtml(draftProfile);
+            }
+            const colors = { online: 'bg-emerald-400', idle: 'bg-amber-400', dnd: 'bg-rose-500' };
+            if (dot) dot.className = `absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-zinc-950 ${colors[presenceVal] || 'bg-emerald-400'}`;
+            if (tagEl) tagEl.textContent = `${nameVal}#${state.me.discriminator}`;
+            if (nameEl) nameEl.textContent = nameVal;
+            if (statusEl) statusEl.textContent = statusVal || 'Online';
+            if (bioEl) bioEl.textContent = bioVal;
+        }
+
+        function openUserProfileModal(tag, fallbackName = '') {
+            if (!tag) return;
+            if (tag === state.me.tag) {
+                openModal('profile-modal');
+                return;
+            }
+            const user = getUserProfileData(tag, fallbackName);
+            const banner = document.getElementById('vp-banner');
+            const avatar = document.getElementById('vp-avatar');
+            const tagEl = document.getElementById('vp-tag');
+            const nameEl = document.getElementById('vp-name');
+            const statusEl = document.getElementById('vp-status');
+            const bioEl = document.getElementById('vp-bio');
+            const actionsEl = document.getElementById('vp-actions');
+
+            if (banner) banner.style.background = `linear-gradient(135deg, ${user.accentColor || '#6366f1'}, #18181b)`;
+            if (avatar) {
+                avatar.style.background = user.accentColor || '#6366f1';
+                avatar.innerHTML = renderAvatarInnerHtml(user);
+            }
+            if (tagEl) tagEl.textContent = user.tag;
+            if (nameEl) nameEl.textContent = user.name;
+            if (statusEl) statusEl.textContent = user.status || 'Online';
+            if (bioEl) bioEl.textContent = user.bio || 'No bio set yet.';
+
+            const blocked = isUserBlocked(user.tag);
+            const isFriend = state.friends.some(f => f.tag === user.tag);
+
+            if (actionsEl) {
+                actionsEl.innerHTML = blocked ? `
+                    <button onclick="unblockUser('${escapeHtml(user.tag)}'); closeModal('view-profile-modal')" class="col-span-2 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold">✅ Unblock User</button>
+                ` : `
+                    <button onclick="openDmRoom('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">💬 Message</button>
+                    <button onclick="startDirectFaceTime('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}', true); closeModal('view-profile-modal')" class="py-2 rounded-xl accent-btn text-white font-bold">📹 FaceTime</button>
+                    ${isFriend ? '' : `<button onclick="sendQuickFriendReq('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold">➕ Add Friend</button>`}
+                    <button onclick="blockUser('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="${isFriend ? 'col-span-2' : ''} py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 font-bold">🚫 Block</button>
+                `;
+            }
+            openModal('view-profile-modal');
+        }
+
+        function handleHeaderTitleClick() {
+            if (state.activeRoomId.startsWith('dm:')) {
+                const peerTag = getPeerTagFromDmRoom(state.activeRoomId);
+                if (peerTag) openUserProfileModal(peerTag);
             }
         }
 
@@ -859,9 +1223,7 @@
             if (isUserBlocked(peerTag)) {
                 unblockUser(peerTag);
             } else {
-                const peerName = (state.peers[peerTag] && state.peers[peerTag].name)
-                    || (state.friends.find(f => f.tag === peerTag)?.name)
-                    || peerTag.split('#')[0];
+                const peerName = getUserProfileData(peerTag).name;
                 blockUser(peerTag, peerName);
             }
         }
@@ -911,7 +1273,7 @@
         }
 
         /* ============================================================================
-           UNREAD RED DOTS & CROSS-TAB / IPHONE NOTIFICATIONS ENGINE
+           UNREAD RED DOTS & OFF-APP / LOCK-SCREEN NOTIFICATIONS ENGINE
         ============================================================================ */
         function markRoomAsRead(roomId) {
             if (!roomId) return;
@@ -986,7 +1348,7 @@
 
             if (isAppleMobile() && !isStandalonePWA() && !hasNativeNotificationApi()) {
                 if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-ping';
-                if (profileState) profileState.textContent = 'Add to Home Screen on iPhone to enable lock-screen alerts';
+                if (profileState) profileState.textContent = 'Add to Home Screen on iPhone for off-app alerts';
                 return;
             }
 
@@ -999,13 +1361,13 @@
             const perm = Notification.permission;
             if (perm === 'granted') {
                 if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400';
-                if (profileState) profileState.textContent = 'Active — Receiving alerts across tabs & lock screen';
+                if (profileState) profileState.textContent = 'Active — Receiving off-app & lock-screen alerts';
             } else if (perm === 'denied') {
                 if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500';
                 if (profileState) profileState.textContent = 'Blocked in iPhone/Browser Settings';
             } else {
                 if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-ping';
-                if (profileState) profileState.textContent = 'Tap Enable to allow iPhone & desktop notifications';
+                if (profileState) profileState.textContent = 'Tap Enable for lock-screen & off-app alerts';
             }
         }
 
@@ -1018,7 +1380,6 @@
         async function requestNotificationPermission(manual = false) {
             unlockIosAudioEngine();
 
-            // On iPhone Safari (not yet installed to Home Screen), Notification API is hidden by Apple
             if (isAppleMobile() && !isStandalonePWA() && !hasNativeNotificationApi()) {
                 if (manual) openModal('ios-notif-modal');
                 return;
@@ -1031,7 +1392,10 @@
 
             if (Notification.permission === 'granted') {
                 updateNotificationPermissionUI();
-                if (manual) showToast('🔔 Notifications are already enabled!');
+                if (manual) {
+                    showToast('🔔 Off-app notifications are enabled!');
+                    sendNativeOsNotification('PulseChat Alerts Ready', 'You will receive notifications even when using other apps.', 'pulsechat-test');
+                }
                 return;
             }
 
@@ -1046,12 +1410,11 @@
             }
 
             try {
-                // iOS requires direct user-gesture invocation of Notification.requestPermission()
                 const res = await Notification.requestPermission();
                 updateNotificationPermissionUI();
                 if (res === 'granted' && manual) {
-                    showToast('🔔 iPhone & cross-tab notifications enabled!');
-                    sendNativeOsNotification('PulseChat Notifications Active', 'You will now receive message and call alerts on your device.', 'pulsechat-test');
+                    showToast('🔔 Lock-screen & off-app notifications enabled!');
+                    sendNativeOsNotification('PulseChat Notifications Active', 'Alerts will now appear even when you are not on the app.', 'pulsechat-test');
                 }
             } catch (_) {
                 if (manual && isAppleMobile()) {
@@ -1094,13 +1457,31 @@
 
         function sendNativeOsNotification(title, body, tag, onClickCallback = null) {
             if (!hasNativeNotificationApi() || Notification.permission !== 'granted') return;
-            try {
-                const notif = new Notification(title, {
-                    body,
-                    tag: tag || 'pulsechat-alert',
-                    renotify: true,
-                    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%234f46e5'/><text x='90' y='122' font-size='96' text-anchor='middle'>💬</text></svg>"
+            const pngIcon = getPngAppIconDataUrl();
+            const options = {
+                body,
+                tag: tag || ('pulsechat-' + Date.now()),
+                renotify: true
+            };
+            if (pngIcon) {
+                options.icon = pngIcon;
+                options.badge = pngIcon;
+            }
+
+            // Prefer ServiceWorkerRegistration.showNotification (works best on iOS 16.4+ & Android backgrounded apps)
+            if (swRegistration && typeof swRegistration.showNotification === 'function') {
+                swRegistration.showNotification(title, options).catch(() => {
+                    fallbackWindowNotification(title, options, onClickCallback);
                 });
+                return;
+            }
+
+            fallbackWindowNotification(title, options, onClickCallback);
+        }
+
+        function fallbackWindowNotification(title, options, onClickCallback) {
+            try {
+                const notif = new Notification(title, options);
                 notif.onclick = () => {
                     try { window.focus(); } catch (_) {}
                     if (typeof onClickCallback === 'function') onClickCallback();
@@ -1117,14 +1498,15 @@
                 try { navigator.vibrate(isCall ? [250, 100, 250] : [110, 50, 110]); } catch (_) {}
             }
 
-            // Show iPhone-style top slide-down banner on mobile or when in another room
-            if (isAppleMobile() || window.innerWidth < 768) {
+            const isOffApp = document.hidden || !document.hasFocus();
+
+            if (!isOffApp && (isAppleMobile() || window.innerWidth < 768)) {
                 showIosSlideDownBanner({ title, body, roomId, peerTag, peerName });
             }
 
-            const isTabBackgrounded = document.hidden || !document.hasFocus();
-            if (hasNativeNotificationApi() && Notification.permission === 'granted' && (isTabBackgrounded || isCall || isStandalonePWA())) {
-                sendNativeOsNotification(title, body, roomId || peerTag || 'pulsechat-alert', () => {
+            // Fire native OS lock-screen/banner alert whenever off-app, on another tab, or incoming call
+            if (hasNativeNotificationApi() && Notification.permission === 'granted' && (isOffApp || isCall || isStandalonePWA())) {
+                sendNativeOsNotification(title, body, (roomId || peerTag || 'pulsechat') + '-' + Date.now(), () => {
                     if (peerTag) {
                         openDmRoom(peerTag, peerName);
                     } else if (roomId) {
@@ -1137,10 +1519,20 @@
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
                 markRoomAsRead(state.activeRoomId);
+                if (!mqttClient || !mqttClient.connected) {
+                    connectMqttBroker();
+                } else {
+                    broadcastPresence('presence');
+                }
             }
         });
         window.addEventListener('focus', () => {
             markRoomAsRead(state.activeRoomId);
+        });
+        window.addEventListener('pageshow', () => {
+            if (!mqttClient || !mqttClient.connected) {
+                connectMqttBroker();
+            }
         });
 
         /* ============================================================================
@@ -1221,10 +1613,10 @@
             micMuted: false,
             camEnabled: false,
             deafened: false,
-            peerConnections: {},      // remoteTag -> RTCPeerConnection
-            remoteStreams: {},        // remoteTag -> MediaStream
-            pendingIceCandidates: {}, // remoteTag -> RTCIceCandidateInit[]
-            pendingInvite: null,      // { fromTag, fromName, netChannelId, withVideo, sdp }
+            peerConnections: {},
+            remoteStreams: {},
+            pendingIceCandidates: {},
+            pendingInvite: null,
             ringtoneTimer: null
         };
 
@@ -1282,6 +1674,7 @@
             connectMqttBroker();
             setInterval(() => broadcastPresence('presence'), 4500);
             setInterval(pruneStalePeers, 15000);
+            setInterval(cleanupExpiredTypingUsers, 800);
 
             window.addEventListener('online', () => {
                 showToast('🌐 Internet restored — reconnecting...');
@@ -1311,7 +1704,7 @@
                 mqttClient = window.mqtt.connect(broker.url, {
                     clientId: 'pulse_' + Math.random().toString(16).slice(2, 10) + '_' + Date.now().toString(36),
                     clean: true,
-                    keepalive: 25,
+                    keepalive: 15,
                     connectTimeout: 6500,
                     reconnectPeriod: 0
                 });
@@ -1401,7 +1794,12 @@
                     tag: state.me.tag,
                     name: state.me.name,
                     presence: state.me.presence,
-                    status: state.me.status
+                    status: state.me.status,
+                    bio: state.me.bio || '',
+                    avatarType: state.me.avatarType || 'initial',
+                    avatarEmoji: state.me.avatarEmoji || '😎',
+                    avatarImage: state.me.avatarImage || '',
+                    accentColor: state.me.accentColor || '#6366f1'
                 }
             });
         }
@@ -1410,7 +1808,7 @@
             const now = Date.now();
             let changed = false;
             for (const tag of Object.keys(state.peers)) {
-                if (now - state.peers[tag].lastSeen > 20000) {
+                if (now - state.peers[tag].lastSeen > 22000) {
                     delete state.peers[tag];
                     changed = true;
                 }
@@ -1429,6 +1827,11 @@
                     ...pkt.user,
                     lastSeen: Date.now()
                 };
+                // Sync friend profile visuals if they are in friends list
+                const fIdx = state.friends.findIndex(f => f.tag === pkt.user.tag);
+                if (fIdx !== -1) {
+                    state.friends[fIdx] = { ...state.friends[fIdx], ...pkt.user };
+                }
                 updateOnlineDirectoryUI();
                 if (pkt.type === 'hello' || isNew) {
                     broadcastPresence('presence');
@@ -1442,6 +1845,11 @@
 
                 const localRoomId = resolveLocalRoomId(netChan, msg);
                 if (!localRoomId) return;
+
+                // Clear typing indicator for this sender immediately when their message lands
+                if (state.typingUsers[localRoomId] && state.typingUsers[localRoomId][msg.senderTag]) {
+                    delete state.typingUsers[localRoomId][msg.senderTag];
+                }
 
                 if (!state.messages[localRoomId]) state.messages[localRoomId] = [];
                 if (!state.messages[localRoomId].some(m => m.id === msg.id)) {
@@ -1477,9 +1885,18 @@
                 }
             } else if (pkt.type === 'typing') {
                 const netChan = pkt.netChannelId || 'global';
-                const localRoomId = resolveLocalRoomId(netChan);
+                if (netChan.startsWith('dm:') && !netChan.includes(state.me.tag)) return;
+                const localRoomId = resolveLocalRoomId(netChan, { senderTag: pkt.senderTag, senderName: pkt.senderName });
+                if (!localRoomId) return;
+
+                if (!state.typingUsers[localRoomId]) state.typingUsers[localRoomId] = {};
+                state.typingUsers[localRoomId][pkt.senderTag] = {
+                    tag: pkt.senderTag,
+                    name: pkt.senderName || pkt.senderTag.split('#')[0],
+                    expiresAt: Date.now() + 3600
+                };
                 if (localRoomId === state.activeRoomId) {
-                    showRemoteTyping(pkt.senderName);
+                    renderTypingBubbleInFeed();
                 }
             } else if (pkt.type === 'friend_request' && pkt.targetTag === state.me.tag) {
                 if (!state.friends.some(f => f.tag === pkt.senderTag) &&
@@ -1522,7 +1939,7 @@
         }
 
         /* ============================================================================
-           CROSS-DEVICE FACETIME (WEBRTC VIDEO & VOICE CALL ENGINE)
+           WEBRTC FACETIME (VIDEO & VOICE) CALL ENGINE
         ============================================================================ */
         async function acquireMediaStream(withVideo, facingMode = 'user') {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2092,7 +2509,7 @@
             grid.appendChild(localTile);
 
             for (const [remoteTag, stream] of Object.entries(callState.remoteStreams)) {
-                const peerInfo = state.peers[remoteTag] || { name: remoteTag.split('#')[0] };
+                const peerInfo = getUserProfileData(remoteTag);
                 const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled && t.readyState === 'live');
                 const tile = createParticipantTile({
                     tag: remoteTag,
@@ -2131,11 +2548,12 @@
             }
 
             if (!hasVideo) {
+                const profile = getUserProfileData(tag, name);
                 const avatar = document.createElement('div');
                 avatar.className = 'flex flex-col items-center justify-center gap-1';
                 avatar.innerHTML = `
-                    <div class="w-11 h-11 rounded-full accent-btn flex items-center justify-center font-black text-base text-white shadow">
-                        ${escapeHtml((name || 'U')[0].toUpperCase())}
+                    <div class="w-11 h-11 rounded-full flex items-center justify-center font-black text-base text-white shadow overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
+                        ${renderAvatarInnerHtml(profile)}
                     </div>
                     <span class="text-[10px] text-zinc-400">Camera Off</span>
                 `;
@@ -2231,7 +2649,7 @@
                     if (rId.startsWith('dm:')) {
                         const pTag = getPeerTagFromDmRoom(rId);
                         if (pTag && !isUserBlocked(pTag) && !dmPeersMap.has(pTag)) {
-                            const pName = (state.peers[pTag] && state.peers[pTag].name) || pTag.split('#')[0];
+                            const pName = getUserProfileData(pTag).name;
                             dmPeersMap.set(pTag, pName);
                         }
                     }
@@ -2244,6 +2662,7 @@
                     list.appendChild(header);
 
                     dmPeersMap.forEach((pName, pTag) => {
+                        const profile = getUserProfileData(pTag, pName);
                         const dmId = getCanonicalDmRoomId(state.me.tag, pTag);
                         const active = state.activeRoomId === dmId;
                         const isOnline = !!state.peers[pTag];
@@ -2251,20 +2670,20 @@
                         const item = document.createElement('div');
                         item.className = `w-full p-2 rounded-xl flex items-center justify-between gap-2 transition ${active ? 'bg-indigo-500/25 border border-indigo-400/35 text-white' : hasUnread ? 'bg-rose-500/10 border border-rose-500/30 text-white' : 'hover:bg-white/5 text-zinc-300'}`;
                         item.innerHTML = `
-                            <button onclick="openDmRoom('${escapeHtml(pTag)}', '${escapeHtml(pName)}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-                                <div class="relative w-8 h-8 rounded-full bg-white/10 flex items-center justify-center font-extrabold text-xs shrink-0">
-                                    ${escapeHtml((pName || 'U')[0].toUpperCase())}
+                            <button onclick="openDmRoom('${escapeHtml(pTag)}', '${escapeHtml(profile.name)}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                                <div class="relative w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs text-white shrink-0 overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
+                                    ${renderAvatarInnerHtml(profile)}
                                     <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-zinc-950 ${isOnline ? 'bg-emerald-400' : 'bg-zinc-500'}"></span>
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5">
-                                        <span class="font-bold truncate">${escapeHtml(pName)}</span>
+                                        <span class="font-bold truncate">${escapeHtml(profile.name)}</span>
                                         ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
                                     </div>
-                                    <div class="text-[10px] text-zinc-400 mono truncate">${escapeHtml(pTag)}</div>
+                                    <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(profile.status || pTag)}</div>
                                 </div>
                             </button>
-                            <button onclick="startDirectFaceTime('${escapeHtml(pTag)}', '${escapeHtml(pName)}', true)" class="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-xs shrink-0" title="FaceTime Video Call">📹</button>
+                            <button onclick="startDirectFaceTime('${escapeHtml(pTag)}', '${escapeHtml(profile.name)}', true)" class="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-xs shrink-0" title="FaceTime Video Call">📹</button>
                         `;
                         list.appendChild(item);
                     });
@@ -2301,22 +2720,28 @@
                     list.appendChild(emptyDiv);
                 } else {
                     visibleFriends.forEach(f => {
+                        const profile = getUserProfileData(f.tag, f.name);
                         const dmId = getCanonicalDmRoomId(state.me.tag, f.tag);
                         const hasUnread = ((state.unreadRooms[dmId] || 0) > 0) || ((state.unreadSenders[f.tag] || 0) > 0);
                         const row = document.createElement('div');
                         row.className = 'p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
                         row.innerHTML = `
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="font-bold text-white truncate">${escapeHtml(f.name)}</span>
-                                    ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
+                            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')">
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white shrink-0 overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
+                                    ${renderAvatarInnerHtml(profile)}
                                 </div>
-                                <div class="mono text-[10px] text-zinc-400">${escapeHtml(f.tag)}</div>
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-white truncate">${escapeHtml(profile.name)}</span>
+                                        ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
+                                    </div>
+                                    <div class="mono text-[10px] text-zinc-400 truncate">${escapeHtml(f.tag)}</div>
+                                </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                <button onclick="openDmRoom('${escapeHtml(f.tag)}', '${escapeHtml(f.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]">Text</button>
-                                <button onclick="startDirectFaceTime('${escapeHtml(f.tag)}', '${escapeHtml(f.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]">📹</button>
-                                <button onclick="blockUser('${escapeHtml(f.tag)}', '${escapeHtml(f.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
+                                <button onclick="openDmRoom('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]">Text</button>
+                                <button onclick="startDirectFaceTime('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]">📹</button>
+                                <button onclick="blockUser('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
                             </div>
                         `;
                         list.appendChild(row);
@@ -2348,25 +2773,31 @@
                     ...Object.values(state.peers).filter(u => !isUserBlocked(u.tag))
                 ];
                 allUsers.forEach(u => {
+                    const profile = u.isMe ? state.me : getUserProfileData(u.tag, u.name);
                     const dmId = !u.isMe ? getCanonicalDmRoomId(state.me.tag, u.tag) : '';
                     const hasUnread = !u.isMe && (((state.unreadRooms[dmId] || 0) > 0) || ((state.unreadSenders[u.tag] || 0) > 0));
                     const row = document.createElement('div');
                     row.className = 'p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
                     row.innerHTML = `
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-                                <span class="font-bold text-white truncate">${escapeHtml(u.name)} ${u.isMe ? '(You)' : ''}</span>
-                                ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
+                        <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')">
+                            <div class="relative w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white shrink-0 overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
+                                ${renderAvatarInnerHtml(profile)}
+                                <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400"></span>
                             </div>
-                            <div class="mono text-[10px] text-indigo-300 truncate">${escapeHtml(u.tag)}</div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-bold text-white truncate">${escapeHtml(profile.name)} ${u.isMe ? '(You)' : ''}</span>
+                                    ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
+                                </div>
+                                <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(profile.status || u.tag)}</div>
+                            </div>
                         </div>
                         ${u.isMe ? '' : `
                             <div class="flex items-center gap-1 shrink-0">
-                                <button onclick="openDmRoom('${escapeHtml(u.tag)}', '${escapeHtml(u.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]" title="Direct Message">💬</button>
-                                <button onclick="startDirectFaceTime('${escapeHtml(u.tag)}', '${escapeHtml(u.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]" title="FaceTime Video Call">📹</button>
-                                <button onclick="sendQuickFriendReq('${escapeHtml(u.tag)}', '${escapeHtml(u.name)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-[10px]" title="Add Friend">+</button>
-                                <button onclick="blockUser('${escapeHtml(u.tag)}', '${escapeHtml(u.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
+                                <button onclick="openDmRoom('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]" title="Direct Message">💬</button>
+                                <button onclick="startDirectFaceTime('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]" title="FaceTime Video Call">📹</button>
+                                <button onclick="sendQuickFriendReq('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-[10px]" title="Add Friend">+</button>
+                                <button onclick="blockUser('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
                             </div>
                         `}
                     `;
@@ -2387,7 +2818,9 @@
             markRoomAsRead(roomId);
 
             const group = state.groups.find(g => g.id === roomId) || state.groups[0];
-            document.getElementById('active-chat-avatar').textContent = group.isGlobal ? '🌐' : '👥';
+            const avatarEl = document.getElementById('active-chat-avatar');
+            avatarEl.style.background = '';
+            avatarEl.textContent = group.isGlobal ? '🌐' : '👥';
             document.getElementById('active-chat-title').textContent = group.name;
             document.getElementById('active-chat-subtitle').textContent = group.isGlobal
                 ? 'Public global room • Text, files, GIFs & FaceTime calls anywhere'
@@ -2412,16 +2845,18 @@
 
         function openDmRoom(peerTag, peerName) {
             const dmId = getCanonicalDmRoomId(state.me.tag, peerTag);
-            const displayName = peerName || (state.peers[peerTag] && state.peers[peerTag].name) || peerTag.split('#')[0];
+            const profile = getUserProfileData(peerTag, peerName);
             state.activeRoomId = dmId;
             markRoomAsRead(dmId);
 
-            document.getElementById('active-chat-avatar').textContent = (displayName || 'U')[0].toUpperCase();
-            document.getElementById('active-chat-title').textContent = displayName;
-            document.getElementById('active-chat-subtitle').textContent = `Direct Message & FaceTime • ${peerTag}`;
+            const avatarEl = document.getElementById('active-chat-avatar');
+            avatarEl.style.background = profile.accentColor || '#6366f1';
+            avatarEl.innerHTML = renderAvatarInnerHtml(profile);
+            document.getElementById('active-chat-title').textContent = profile.name;
+            document.getElementById('active-chat-subtitle').textContent = `${profile.status || 'Direct Message'} • ${peerTag}`;
             document.getElementById('active-chat-code-pill').classList.add('hidden');
             document.getElementById('btn-invite-to-group').classList.add('hidden');
-            document.getElementById('msg-input').placeholder = `Message @${displayName}...`;
+            document.getElementById('msg-input').placeholder = `Message @${profile.name}...`;
             updateActiveChatBlockUI();
             renderSidebar();
             renderMessages();
@@ -2536,7 +2971,7 @@
         }
 
         /* ============================================================================
-           MESSAGING, REPLIES, FILES, IMAGES & GIF PICKER
+           MESSAGING, IPHONE TYPING BUBBLE, REPLIES, FILES, IMAGES & GIF PICKER
         ============================================================================ */
         const GIF_LIBRARY = {
             trending: [
@@ -2616,13 +3051,14 @@
 
             msgs.forEach(m => {
                 const isMine = m.senderTag === state.me.tag;
+                const senderProfile = getUserProfileData(m.senderTag, m.senderName);
                 const row = document.createElement('div');
-                row.className = `flex flex-col ${isMine ? 'items-end' : 'items-start'}`;
+                row.className = `flex items-end gap-2 ${isMine ? 'justify-end' : 'justify-start'}`;
 
                 const timeStr = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 let mediaHtml = '';
                 if (m.imageUrl) {
-                    mediaHtml += `<img src="${escapeHtml(m.imageUrl)}" onclick="openMediaPreview('${escapeHtml(m.imageUrl)}', '${escapeHtml(m.senderName)}')" class="mt-1.5 rounded-xl max-h-60 max-w-full object-contain cursor-pointer border border-white/10">`;
+                    mediaHtml += `<img src="${escapeHtml(m.imageUrl)}" onclick="openMediaPreview('${escapeHtml(m.imageUrl)}', '${escapeHtml(senderProfile.name)}')" class="mt-1.5 rounded-xl max-h-60 max-w-full object-contain cursor-pointer border border-white/10">`;
                 }
                 if (m.fileData) {
                     mediaHtml += `
@@ -2638,22 +3074,89 @@
                     ? `<div class="mb-1 px-2 py-1 rounded-lg bg-black/35 border-l-2 border-indigo-400 text-[10px] text-zinc-300 truncate"><strong>${escapeHtml(m.replyTo.senderName)}:</strong> ${escapeHtml(m.replyTo.text)}</div>`
                     : '';
 
+                const avatarBtn = isMine ? '' : `
+                    <button type="button" onclick="openUserProfileModal('${escapeHtml(m.senderTag)}', '${escapeHtml(senderProfile.name)}')" class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 overflow-hidden shadow mb-0.5 hover:scale-105 transition" style="background:${senderProfile.accentColor || '#6366f1'};" title="View ${escapeHtml(senderProfile.name)}'s Profile">
+                        ${renderAvatarInnerHtml(senderProfile)}
+                    </button>
+                `;
+
+                const bubbleStyle = isMine ? `style="background: linear-gradient(135deg, ${state.me.accentColor || '#6366f1'}, #4338ca);"` : '';
+
                 row.innerHTML = `
-                    <div class="flex items-center gap-2 mb-0.5 px-1">
-                        <span class="text-[11px] font-bold ${isMine ? 'text-indigo-300' : 'text-zinc-300'}">${escapeHtml(m.senderName)}</span>
-                        <span class="text-[10px] text-zinc-500">${timeStr}</span>
-                        <button onclick="setReplyTarget('${escapeHtml(m.senderName)}', '${escapeHtml((m.text || 'Media').slice(0, 40))}')" class="text-[10px] text-zinc-500 hover:text-white">↩</button>
-                    </div>
-                    <div class="max-w-[82%] sm:max-w-[70%] px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm break-words shadow ${isMine ? 'accent-btn text-white' : 'glass-surface text-zinc-100'}">
-                        ${replyHtml}
-                        ${m.text ? `<div>${linkifyText(escapeHtml(m.text))}</div>` : ''}
-                        ${mediaHtml}
+                    ${avatarBtn}
+                    <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[82%] sm:max-w-[70%]">
+                        <div class="flex items-center gap-2 mb-0.5 px-1">
+                            <button type="button" onclick="openUserProfileModal('${escapeHtml(m.senderTag)}', '${escapeHtml(senderProfile.name)}')" class="text-[11px] font-bold hover:underline ${isMine ? 'text-indigo-300' : 'text-zinc-300'}">${escapeHtml(senderProfile.name)}</button>
+                            <span class="text-[10px] text-zinc-500">${timeStr}</span>
+                            <button onclick="setReplyTarget('${escapeHtml(senderProfile.name)}', '${escapeHtml((m.text || 'Media').slice(0, 40))}')" class="text-[10px] text-zinc-500 hover:text-white">↩</button>
+                        </div>
+                        <div ${bubbleStyle} class="w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm break-words shadow ${isMine ? 'text-white' : 'glass-surface text-zinc-100'}">
+                            ${replyHtml}
+                            ${m.text ? `<div>${linkifyText(escapeHtml(m.text))}</div>` : ''}
+                            ${mediaHtml}
+                        </div>
                     </div>
                 `;
                 container.appendChild(row);
             });
 
+            renderTypingBubbleInFeed();
             container.scrollTop = container.scrollHeight;
+        }
+
+        function renderTypingBubbleInFeed() {
+            const container = document.getElementById('messages-container');
+            if (!container) return;
+
+            const existing = document.getElementById('active-imessage-typing-row');
+            if (existing) existing.remove();
+
+            const roomTyping = state.typingUsers[state.activeRoomId] || {};
+            const now = Date.now();
+            const activeTypers = Object.values(roomTyping).filter(t => t.expiresAt > now && !isUserBlocked(t.tag));
+
+            if (activeTypers.length === 0) return;
+
+            const primaryTyper = activeTypers[0];
+            const profile = getUserProfileData(primaryTyper.tag, primaryTyper.name);
+            const labelText = activeTypers.length === 1
+                ? `${profile.name}`
+                : `${activeTypers.map(t => t.name).join(', ')}`;
+
+            const row = document.createElement('div');
+            row.id = 'active-imessage-typing-row';
+            row.className = 'flex items-end gap-2 justify-start pt-1';
+            row.innerHTML = `
+                <div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 overflow-hidden shadow mb-0.5" style="background:${profile.accentColor || '#6366f1'};">
+                    ${renderAvatarInnerHtml(profile)}
+                </div>
+                <div class="flex flex-col items-start">
+                    <span class="text-[10px] font-semibold text-zinc-400 px-1 mb-0.5">${escapeHtml(labelText)}</span>
+                    <div class="imessage-typing-bubble" aria-label="${escapeHtml(labelText)} is typing">
+                        <span class="imessage-dot"></span>
+                        <span class="imessage-dot"></span>
+                        <span class="imessage-dot"></span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(row);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function cleanupExpiredTypingUsers() {
+            const now = Date.now();
+            let activeRoomChanged = false;
+            for (const [roomId, usersMap] of Object.entries(state.typingUsers)) {
+                for (const [tag, info] of Object.entries(usersMap)) {
+                    if (info.expiresAt <= now) {
+                        delete usersMap[tag];
+                        if (roomId === state.activeRoomId) activeRoomChanged = true;
+                    }
+                }
+            }
+            if (activeRoomChanged) {
+                renderTypingBubbleInFeed();
+            }
         }
 
         function setReplyTarget(senderName, text) {
@@ -2669,21 +3172,16 @@
             document.getElementById('reply-bar').classList.add('hidden');
         }
 
-        let typingTimeout = null;
+        let lastTypingSentAt = 0;
         function notifyTyping() {
+            const now = Date.now();
+            if (now - lastTypingSentAt < 1600) return;
+            lastTypingSentAt = now;
+
             const netChannelId = getNetworkChannelId(state.activeRoomId);
             const directPeer = state.activeRoomId.startsWith('dm:') ? getPeerTagFromDmRoom(state.activeRoomId) : null;
             if (directPeer && isUserBlocked(directPeer)) return;
             publishPacket({ type: 'typing', netChannelId }, directPeer);
-        }
-
-        function showRemoteTyping(name) {
-            const bar = document.getElementById('typing-bar');
-            if (!bar) return;
-            bar.textContent = `${name} is typing...`;
-            bar.classList.remove('hidden');
-            clearTimeout(typingTimeout);
-            typingTimeout = setTimeout(() => bar.classList.add('hidden'), 2500);
         }
 
         function insertQuickEmoji(emoji) {
@@ -2825,6 +3323,7 @@
             const nameVal = (document.getElementById('profile-name-input').value || '').trim().replace(/#/g, '');
             const presenceVal = document.getElementById('profile-presence-select').value;
             const statusVal = (document.getElementById('profile-status-input').value || '').trim();
+            const bioVal = (document.getElementById('profile-bio-input').value || '').trim();
 
             if (nameVal) {
                 state.me.name = nameVal;
@@ -2832,13 +3331,23 @@
             }
             state.me.presence = presenceVal;
             state.me.status = statusVal || 'Online';
+            state.me.bio = bioVal;
+
+            if (draftProfile) {
+                state.me.avatarType = draftProfile.avatarType;
+                state.me.avatarEmoji = draftProfile.avatarEmoji;
+                state.me.avatarImage = draftProfile.avatarImage;
+                state.me.accentColor = draftProfile.accentColor;
+            }
 
             subscribePersonalSignalTopic(oldTag, state.me.tag);
             saveState();
             updateIdentityUI();
+            renderSidebar();
+            renderMessages();
             broadcastPresence('hello');
             closeModal('profile-modal');
-            showToast('Profile updated across all devices!');
+            showToast('✨ Profile customized & synced across all devices!');
         }
 
         function updateIdentityUI() {
@@ -2848,6 +3357,14 @@
             document.getElementById('profile-name-input').value = state.me.name;
             document.getElementById('profile-presence-select').value = state.me.presence;
             document.getElementById('profile-status-input').value = state.me.status;
+            const bioInput = document.getElementById('profile-bio-input');
+            if (bioInput) bioInput.value = state.me.bio || '';
+
+            const navAvatar = document.getElementById('nav-my-avatar');
+            if (navAvatar) {
+                navAvatar.style.background = state.me.accentColor || '#6366f1';
+                navAvatar.innerHTML = renderAvatarInnerHtml(state.me);
+            }
 
             const dot = document.getElementById('my-presence-dot');
             const colors = { online: 'bg-emerald-400', idle: 'bg-amber-400', dnd: 'bg-rose-500' };
@@ -3009,6 +3526,9 @@
                     `).join('')
                     : '<div class="text-zinc-400">No friends in list yet. Share the Group Code above!</div>';
             } else if (id === 'profile-modal') {
+                syncDraftFromMe();
+                updateIdentityUI();
+                refreshProfilePreview();
                 updateNotificationPermissionUI();
             }
             document.getElementById(id).classList.remove('hidden');
@@ -3116,7 +3636,9 @@
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (parsed.me && parsed.me.tag) state.me = parsed.me;
+                    if (parsed.me && parsed.me.tag) {
+                        state.me = { ...state.me, ...parsed.me };
+                    }
                     if (Array.isArray(parsed.friends)) state.friends = parsed.friends;
                     if (Array.isArray(parsed.incomingRequests)) state.incomingRequests = parsed.incomingRequests;
                     if (Array.isArray(parsed.blockedUsers)) state.blockedUsers = parsed.blockedUsers;
@@ -3152,11 +3674,9 @@
             updateTabTitleAndFavicon();
             initRealtimeMesh();
 
-            // Unlock iPhone Safari audio on first screen touch or click
             document.addEventListener('touchstart', unlockIosAudioEngine, { passive: true, once: true });
             document.addEventListener('click', function onFirstInteraction() {
                 unlockIosAudioEngine();
-                // On desktop/Android, auto-ask permission on first click; on iOS, wait for direct 🔔 button tap
                 if (!isAppleMobile() && hasNativeNotificationApi() && Notification.permission === 'default') {
                     requestNotificationPermission(false);
                 }
