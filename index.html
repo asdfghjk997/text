@@ -2,9 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PulseChat">
+    <meta name="theme-color" content="#09090b">
     <title>PulseChat — Real-Time Social, Group Chats, Voice & Video Calls</title>
     <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><text x='32' y='44' font-size='34' text-anchor='middle'>💬</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%234f46e5'/><text x='90' y='122' font-size='96' text-anchor='middle'>💬</text></svg>">
+    <link id="pwa-manifest" rel="manifest" href="">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" onerror="loadFallbackMqtt()"></script>
     <script>
@@ -38,6 +44,8 @@
             color: #fafafa;
             font-family: 'Inter', sans-serif;
             overflow: hidden;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
         }
         .mono { font-family: 'JetBrains Mono', monospace; }
         .glass-surface {
@@ -73,6 +81,11 @@
             50% { transform: scale(1.06); opacity: 1; }
         }
         .ring-anim { animation: pulseRing 1.4s infinite ease-in-out; }
+        @keyframes iosBannerDrop {
+            0% { transform: translate(-50%, -120%); opacity: 0; }
+            100% { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .ios-banner-anim { animation: iosBannerDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
         .mirror-video { transform: scaleX(-1); }
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -83,6 +96,20 @@
 
     <!-- ==================== CHRISTMAS SNOWFALL CANVAS ==================== -->
     <canvas id="snow-canvas" class="hidden"></canvas>
+
+    <!-- ==================== IPHONE / IOS SLIDE-DOWN PUSH BANNER ==================== -->
+    <div id="ios-inapp-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-[70] glass-card border border-indigo-400/45 rounded-2xl p-3 shadow-2xl cursor-pointer ios-banner-anim" onclick="handleIosBannerTap()">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl accent-btn flex items-center justify-center text-base shrink-0">💬</div>
+            <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="ios-banner-title" class="text-xs font-extrabold text-white truncate">PulseChat</span>
+                    <span class="text-[10px] text-indigo-300 font-bold shrink-0">now</span>
+                </div>
+                <div id="ios-banner-body" class="text-xs text-zinc-200 truncate">New message</div>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== TOP NAVBAR HUD ==================== -->
     <header class="h-14 px-3 sm:px-5 border-b border-white/10 glass-surface z-40 flex items-center justify-between gap-2 shrink-0">
@@ -124,8 +151,8 @@
                 <span>Invite</span>
             </button>
 
-            <!-- Cross-Tab Desktop Notifications Toggle -->
-            <button id="btn-notif-perm" onclick="handleNotificationButtonClick()" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold transition" title="Enable Cross-Tab Desktop Notifications">
+            <!-- Cross-Tab & iPhone Notifications Toggle -->
+            <button id="btn-notif-perm" onclick="handleNotificationButtonClick()" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold transition" title="Enable Notifications (Desktop & iPhone)">
                 🔔
                 <span id="notif-status-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
             </button>
@@ -146,6 +173,15 @@
             </button>
         </div>
     </header>
+
+    <!-- ==================== IPHONE NOTIFICATION SETUP BAR (SHOWN IN IPHONE SAFARI) ==================== -->
+    <div id="ios-setup-bar" class="hidden px-3 py-2 bg-indigo-950/95 border-b border-indigo-400/35 text-xs flex items-center justify-between gap-2 z-30 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="text-sm shrink-0">📱</span>
+            <span class="text-indigo-100 truncate"><strong>iPhone Alerts:</strong> Tap <span class="underline font-bold cursor-pointer" onclick="openModal('ios-notif-modal')">How to Enable Lock-Screen Notifications</span></span>
+        </div>
+        <button onclick="dismissIosSetupBar()" class="text-zinc-300 hover:text-white text-xs font-bold px-1.5 shrink-0">✕</button>
+    </div>
 
     <!-- ==================== CHRISTMAS ANNOUNCEMENT BANNER ==================== -->
     <div id="christmas-banner" class="hidden px-4 py-2 bg-gradient-to-r from-rose-900/90 via-emerald-900/90 to-rose-900/90 border-b border-amber-400/35 text-xs flex items-center justify-between gap-3 z-30 shrink-0">
@@ -381,6 +417,41 @@
         </main>
     </div>
 
+    <!-- ==================== MODAL: IPHONE NOTIFICATION SETUP GUIDE ==================== -->
+    <div id="ios-notif-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('ios-notif-modal')">
+        <div class="glass-card rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl border border-indigo-400/30">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-white">📱 Enable Notifications on iPhone</h3>
+                <button onclick="closeModal('ios-notif-modal')" class="text-zinc-400 hover:text-white font-bold">✕</button>
+            </div>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+                Apple iOS requires web apps to be added to your <strong>Home Screen</strong> before iPhone can show lock-screen and banner notifications:
+            </p>
+            <div class="space-y-2.5 text-xs">
+                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full accent-btn flex items-center justify-center font-extrabold text-white shrink-0">1</span>
+                    <div>Tap the <strong>Share button (⬆️)</strong> in Safari's toolbar at the bottom of your iPhone screen.</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full accent-btn flex items-center justify-center font-extrabold text-white shrink-0">2</span>
+                    <div>Scroll down and tap <strong>Add to Home Screen (➕)</strong>, then tap <strong>Add</strong>.</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-full accent-btn flex items-center justify-center font-extrabold text-white shrink-0">3</span>
+                    <div>Open <strong>PulseChat</strong> from your iPhone Home Screen and tap the <strong>🔔 bell icon</strong> to tap <strong>Allow</strong>!</div>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="tryDirectIosPermission()" class="flex-1 py-2.5 rounded-xl accent-btn text-white font-extrabold text-xs">
+                    🔔 Enable Now (If on Home Screen)
+                </button>
+                <button onclick="closeModal('ios-notif-modal')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL 1: ADD FRIEND ==================== -->
     <div id="add-friend-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('add-friend-modal')">
         <div class="glass-card rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl">
@@ -480,10 +551,10 @@
             </div>
             <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between text-xs">
                 <div>
-                    <div class="font-bold text-white">🔔 Tab & Desktop Alerts</div>
+                    <div class="font-bold text-white">🔔 iPhone & Desktop Alerts</div>
                     <div id="profile-notif-state" class="text-[10px] text-zinc-400">Checking permission...</div>
                 </div>
-                <button type="button" onclick="requestNotificationPermission(true)" class="px-3 py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 font-bold text-[11px]">
+                <button type="button" onclick="handleNotificationButtonClick()" class="px-3 py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 font-bold text-[11px]">
                     Enable
                 </button>
             </div>
@@ -628,6 +699,111 @@
         };
 
         /* ============================================================================
+           APPLE IPHONE / IOS DETECTION, PWA MANIFEST & AUDIO UNLOCK
+        ============================================================================ */
+        let sharedAudioCtx = null;
+        let lastIosBannerAction = null;
+        let iosBannerTimeout = null;
+
+        function isAppleMobile() {
+            const ua = navigator.userAgent || '';
+            return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        }
+
+        function isStandalonePWA() {
+            return (window.navigator.standalone === true) ||
+                   (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        }
+
+        function setupAppleWebAppManifest() {
+            try {
+                const manifest = {
+                    name: 'PulseChat',
+                    short_name: 'PulseChat',
+                    start_url: window.location.href,
+                    display: 'standalone',
+                    background_color: '#09090b',
+                    theme_color: '#09090b',
+                    icons: [
+                        {
+                            src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='42' fill='%234f46e5'/><text x='96' y='130' font-size='104' text-anchor='middle'>💬</text></svg>",
+                            sizes: '192x192',
+                            type: 'image/svg+xml'
+                        }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const link = document.getElementById('pwa-manifest');
+                if (link) link.href = manifestUrl;
+            } catch (_) {}
+
+            // Show subtle iPhone Home-Screen guide bar if opened in iPhone Safari browser
+            if (isAppleMobile() && !isStandalonePWA()) {
+                const dismissed = sessionStorage.getItem('ios_setup_dismissed');
+                if (!dismissed) {
+                    const bar = document.getElementById('ios-setup-bar');
+                    if (bar) bar.classList.remove('hidden');
+                }
+            }
+        }
+
+        function dismissIosSetupBar() {
+            sessionStorage.setItem('ios_setup_dismissed', '1');
+            const bar = document.getElementById('ios-setup-bar');
+            if (bar) bar.classList.add('hidden');
+        }
+
+        // Unlock Web Audio on first tap/click so iPhone Safari allows chimes & ringtones
+        function unlockIosAudioEngine() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!sharedAudioCtx) {
+                    sharedAudioCtx = new AudioCtx();
+                }
+                if (sharedAudioCtx.state === 'suspended') {
+                    sharedAudioCtx.resume().catch(() => {});
+                }
+                // Play a 1-sample silent buffer to permanently unlock iOS audio hardware
+                const buffer = sharedAudioCtx.createBuffer(1, 1, 22050);
+                const source = sharedAudioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(sharedAudioCtx.destination);
+                source.start(0);
+            } catch (_) {}
+        }
+
+        function showIosSlideDownBanner({ title, body, roomId, peerTag, peerName }) {
+            const banner = document.getElementById('ios-inapp-banner');
+            const titleEl = document.getElementById('ios-banner-title');
+            const bodyEl = document.getElementById('ios-banner-body');
+            if (!banner || !titleEl || !bodyEl) return;
+
+            titleEl.textContent = title;
+            bodyEl.textContent = body;
+            lastIosBannerAction = { roomId, peerTag, peerName };
+
+            banner.classList.remove('hidden');
+            clearTimeout(iosBannerTimeout);
+            iosBannerTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 4200);
+        }
+
+        function handleIosBannerTap() {
+            const banner = document.getElementById('ios-inapp-banner');
+            if (banner) banner.classList.add('hidden');
+            if (!lastIosBannerAction) return;
+            const { roomId, peerTag, peerName } = lastIosBannerAction;
+            if (peerTag) {
+                openDmRoom(peerTag, peerName);
+            } else if (roomId) {
+                selectRoom(roomId);
+            }
+        }
+
+        /* ============================================================================
            BLOCK / UNBLOCK HELPERS
         ============================================================================ */
         function isUserBlocked(tag) {
@@ -645,13 +821,11 @@
                     blockedAt: Date.now()
                 });
             }
-            // Remove pending friend requests & unread badges from blocked user
             state.incomingRequests = state.incomingRequests.filter(r => r.tag !== tag);
             delete state.unreadSenders[tag];
             const dmId = getCanonicalDmRoomId(state.me.tag, tag);
             delete state.unreadRooms[dmId];
 
-            // Disconnect active call peer if currently in call with blocked user
             if (callState.peerConnections[tag]) {
                 try { callState.peerConnections[tag].close(); } catch (_) {}
                 delete callState.peerConnections[tag];
@@ -737,7 +911,7 @@
         }
 
         /* ============================================================================
-           UNREAD RED DOTS & CROSS-TAB NOTIFICATIONS ENGINE
+           UNREAD RED DOTS & CROSS-TAB / IPHONE NOTIFICATIONS ENGINE
         ============================================================================ */
         function markRoomAsRead(roomId) {
             if (!roomId) return;
@@ -753,7 +927,6 @@
                     changed = true;
                 }
             } else {
-                // Clear sender badges associated with messages in this room
                 const msgs = state.messages[roomId] || [];
                 msgs.forEach(m => {
                     if (m.senderTag && state.unreadSenders[m.senderTag]) {
@@ -803,55 +976,96 @@
             }
         }
 
+        function hasNativeNotificationApi() {
+            return typeof window !== 'undefined' && typeof window.Notification !== 'undefined';
+        }
+
         function updateNotificationPermissionUI() {
             const dot = document.getElementById('notif-status-dot');
             const profileState = document.getElementById('profile-notif-state');
-            if (!('Notification' in window)) {
-                if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-zinc-500';
-                if (profileState) profileState.textContent = 'Not supported in this browser';
+
+            if (isAppleMobile() && !isStandalonePWA() && !hasNativeNotificationApi()) {
+                if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                if (profileState) profileState.textContent = 'Add to Home Screen on iPhone to enable lock-screen alerts';
                 return;
             }
+
+            if (!hasNativeNotificationApi()) {
+                if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-zinc-500';
+                if (profileState) profileState.textContent = 'In-app banner & chime active';
+                return;
+            }
+
             const perm = Notification.permission;
             if (perm === 'granted') {
                 if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400';
-                if (profileState) profileState.textContent = 'Active — You will receive alerts on any tab';
+                if (profileState) profileState.textContent = 'Active — Receiving alerts across tabs & lock screen';
             } else if (perm === 'denied') {
                 if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500';
-                if (profileState) profileState.textContent = 'Blocked in browser site settings';
+                if (profileState) profileState.textContent = 'Blocked in iPhone/Browser Settings';
             } else {
                 if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-ping';
-                if (profileState) profileState.textContent = 'Click Enable to get alerts across tabs';
+                if (profileState) profileState.textContent = 'Tap Enable to allow iPhone & desktop notifications';
             }
+        }
+
+        async function tryDirectIosPermission() {
+            unlockIosAudioEngine();
+            closeModal('ios-notif-modal');
+            await requestNotificationPermission(true);
         }
 
         async function requestNotificationPermission(manual = false) {
-            if (!('Notification' in window)) {
-                if (manual) showToast('Browser desktop notifications are not supported here.');
+            unlockIosAudioEngine();
+
+            // On iPhone Safari (not yet installed to Home Screen), Notification API is hidden by Apple
+            if (isAppleMobile() && !isStandalonePWA() && !hasNativeNotificationApi()) {
+                if (manual) openModal('ios-notif-modal');
                 return;
             }
+
+            if (!hasNativeNotificationApi()) {
+                if (manual) showToast('In-app banner and chime alerts are active!');
+                return;
+            }
+
             if (Notification.permission === 'granted') {
                 updateNotificationPermissionUI();
-                if (manual) showToast('🔔 Cross-tab notifications are already enabled!');
+                if (manual) showToast('🔔 Notifications are already enabled!');
                 return;
             }
+
             if (Notification.permission === 'denied') {
                 updateNotificationPermissionUI();
-                if (manual) showToast('⚠️ Notifications are blocked in your browser settings. Allow notifications for this site to receive background alerts.');
+                if (manual) {
+                    showToast(isAppleMobile()
+                        ? '⚠️ Open iPhone Settings → PulseChat → Notifications to allow alerts.'
+                        : '⚠️ Notifications are blocked in your browser site settings.');
+                }
                 return;
             }
+
             try {
+                // iOS requires direct user-gesture invocation of Notification.requestPermission()
                 const res = await Notification.requestPermission();
                 updateNotificationPermissionUI();
                 if (res === 'granted' && manual) {
-                    showToast('🔔 Cross-tab notifications enabled! You will get notified even on other tabs.');
-                    new Notification('PulseChat Notifications Active', {
-                        body: 'You will now receive message and call alerts even when viewing other tabs.'
-                    });
+                    showToast('🔔 iPhone & cross-tab notifications enabled!');
+                    sendNativeOsNotification('PulseChat Notifications Active', 'You will now receive message and call alerts on your device.', 'pulsechat-test');
                 }
-            } catch (_) {}
+            } catch (_) {
+                if (manual && isAppleMobile()) {
+                    openModal('ios-notif-modal');
+                }
+            }
         }
 
         function handleNotificationButtonClick() {
+            unlockIosAudioEngine();
+            if (isAppleMobile() && !isStandalonePWA() && !hasNativeNotificationApi()) {
+                openModal('ios-notif-modal');
+                return;
+            }
             requestNotificationPermission(true);
         }
 
@@ -860,18 +1074,38 @@
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return;
-                const ctx = new AudioCtx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
+                if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+                if (sharedAudioCtx.state === 'suspended') {
+                    sharedAudioCtx.resume().catch(() => {});
+                }
+                const osc = sharedAudioCtx.createOscillator();
+                const gain = sharedAudioCtx.createGain();
                 osc.type = 'triangle';
-                osc.frequency.setValueAtTime(660, ctx.currentTime);
-                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.09);
-                gain.gain.setValueAtTime(0.06, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.28);
+                osc.frequency.setValueAtTime(660, sharedAudioCtx.currentTime);
+                osc.frequency.setValueAtTime(880, sharedAudioCtx.currentTime + 0.09);
+                gain.gain.setValueAtTime(0.08, sharedAudioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, sharedAudioCtx.currentTime + 0.28);
                 osc.connect(gain);
-                gain.connect(ctx.destination);
+                gain.connect(sharedAudioCtx.destination);
                 osc.start();
-                osc.stop(ctx.currentTime + 0.29);
+                osc.stop(sharedAudioCtx.currentTime + 0.29);
+            } catch (_) {}
+        }
+
+        function sendNativeOsNotification(title, body, tag, onClickCallback = null) {
+            if (!hasNativeNotificationApi() || Notification.permission !== 'granted') return;
+            try {
+                const notif = new Notification(title, {
+                    body,
+                    tag: tag || 'pulsechat-alert',
+                    renotify: true,
+                    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%234f46e5'/><text x='90' y='122' font-size='96' text-anchor='middle'>💬</text></svg>"
+                });
+                notif.onclick = () => {
+                    try { window.focus(); } catch (_) {}
+                    if (typeof onClickCallback === 'function') onClickCallback();
+                    try { notif.close(); } catch (_) {}
+                };
             } catch (_) {}
         }
 
@@ -879,28 +1113,27 @@
             if (state.me.presence === 'dnd') return;
             playMessageChime();
 
+            if (navigator.vibrate) {
+                try { navigator.vibrate(isCall ? [250, 100, 250] : [110, 50, 110]); } catch (_) {}
+            }
+
+            // Show iPhone-style top slide-down banner on mobile or when in another room
+            if (isAppleMobile() || window.innerWidth < 768) {
+                showIosSlideDownBanner({ title, body, roomId, peerTag, peerName });
+            }
+
             const isTabBackgrounded = document.hidden || !document.hasFocus();
-            if ('Notification' in window && Notification.permission === 'granted' && (isTabBackgrounded || isCall)) {
-                try {
-                    const notif = new Notification(title, {
-                        body,
-                        tag: roomId || peerTag || 'pulsechat-alert',
-                        renotify: true
-                    });
-                    notif.onclick = () => {
-                        try { window.focus(); } catch (_) {}
-                        if (peerTag) {
-                            openDmRoom(peerTag, peerName);
-                        } else if (roomId) {
-                            selectRoom(roomId);
-                        }
-                        notif.close();
-                    };
-                } catch (_) {}
+            if (hasNativeNotificationApi() && Notification.permission === 'granted' && (isTabBackgrounded || isCall || isStandalonePWA())) {
+                sendNativeOsNotification(title, body, roomId || peerTag || 'pulsechat-alert', () => {
+                    if (peerTag) {
+                        openDmRoom(peerTag, peerName);
+                    } else if (roomId) {
+                        selectRoom(roomId);
+                    }
+                });
             }
         }
 
-        // Automatically clear unread dot when returning to this browser tab while viewing that chat
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) {
                 markRoomAsRead(state.activeRoomId);
@@ -995,7 +1228,6 @@
             ringtoneTimer: null
         };
 
-        // Global STUN + TURN servers so calls work across different Wi-Fi, mobile 4G/5G & firewalls anywhere
         const ICE_SERVERS = {
             iceCandidatePoolSize: 10,
             iceServers: [
@@ -1051,7 +1283,6 @@
             setInterval(() => broadcastPresence('presence'), 4500);
             setInterval(pruneStalePeers, 15000);
 
-            // Reconnect immediately if user switches Wi-Fi or mobile internet
             window.addEventListener('online', () => {
                 showToast('🌐 Internet restored — reconnecting...');
                 connectMqttBroker();
@@ -1082,10 +1313,9 @@
                     clean: true,
                     keepalive: 25,
                     connectTimeout: 6500,
-                    reconnectPeriod: 0 // We manage failover across global brokers ourselves
+                    reconnectPeriod: 0
                 });
 
-                // Watchdog: if broker doesn't connect within 7s, fail over to next global cloud broker
                 brokerWatchdog = setTimeout(() => {
                     if (!mqttClient || !mqttClient.connected) {
                         brokerIndex++;
@@ -1191,7 +1421,6 @@
         function handleIncomingPacket(pkt) {
             if (!pkt || !pkt.type || pkt.senderTag === state.me.tag) return;
 
-            // Enforce Block List across all incoming packets
             if (isUserBlocked(pkt.senderTag)) return;
 
             if ((pkt.type === 'presence' || pkt.type === 'hello') && pkt.user) {
@@ -1225,7 +1454,6 @@
                         saveState();
                         renderMessages();
                     } else {
-                        // Mark room & sender as unread so a red dot appears by their name!
                         state.unreadRooms[localRoomId] = (state.unreadRooms[localRoomId] || 0) + 1;
                         state.unreadSenders[msg.senderTag] = (state.unreadSenders[msg.senderTag] || 0) + 1;
                         saveState();
@@ -1234,7 +1462,7 @@
 
                         if (state.activeRoomId === localRoomId) {
                             renderMessages();
-                        } else {
+                        } else if (!isAppleMobile()) {
                             showToast(`💬 ${msg.senderName}: ${msg.text || 'Sent media'}`);
                         }
 
@@ -1340,6 +1568,7 @@
         }
 
         async function startCall(withVideo) {
+            unlockIosAudioEngine();
             if (state.activeRoomId.startsWith('dm:')) {
                 const peerTag = getPeerTagFromDmRoom(state.activeRoomId);
                 if (isUserBlocked(peerTag)) {
@@ -1584,18 +1813,21 @@
                 try {
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     if (!AudioCtx) return;
-                    const ctx = new AudioCtx();
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
+                    if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+                    if (sharedAudioCtx.state === 'suspended') {
+                        sharedAudioCtx.resume().catch(() => {});
+                    }
+                    const osc = sharedAudioCtx.createOscillator();
+                    const gain = sharedAudioCtx.createGain();
                     osc.type = 'sine';
-                    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-                    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.16);
-                    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+                    osc.frequency.setValueAtTime(587.33, sharedAudioCtx.currentTime);
+                    osc.frequency.setValueAtTime(880, sharedAudioCtx.currentTime + 0.16);
+                    gain.gain.setValueAtTime(0.08, sharedAudioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, sharedAudioCtx.currentTime + 0.45);
                     osc.connect(gain);
-                    gain.connect(ctx.destination);
+                    gain.connect(sharedAudioCtx.destination);
                     osc.start();
-                    osc.stop(ctx.currentTime + 0.46);
+                    osc.stop(sharedAudioCtx.currentTime + 0.46);
                 } catch (_) {}
             };
             playChime();
@@ -1626,6 +1858,7 @@
         }
 
         async function acceptIncomingCall() {
+            unlockIosAudioEngine();
             stopRingtone();
             const pending = callState.pendingInvite;
             document.getElementById('incoming-call-bar').classList.add('hidden');
@@ -1881,6 +2114,7 @@
                 const videoEl = document.createElement('video');
                 videoEl.autoplay = true;
                 videoEl.playsInline = true;
+                videoEl.setAttribute('playsinline', '');
                 videoEl.muted = isLocal ? true : callState.deafened;
                 if (isLocal) {
                     videoEl.dataset.isLocal = 'true';
@@ -1989,7 +2223,6 @@
                     list.appendChild(item);
                 });
 
-                // Collect DMs from friends + any active DM message threads (excluding blocked users)
                 const dmPeersMap = new Map();
                 state.friends.forEach(f => {
                     if (!isUserBlocked(f.tag)) dmPeersMap.set(f.tag, f.name);
@@ -2090,7 +2323,6 @@
                     });
                 }
 
-                // Blocked Users Management Section
                 if (state.blockedUsers.length > 0) {
                     const blkTitle = document.createElement('div');
                     blkTitle.className = 'pt-3 pb-1 px-1 text-[10px] font-extrabold uppercase tracking-wider text-rose-400';
@@ -2337,6 +2569,7 @@
         let activeGifCategory = 'trending';
 
         function sendMessage(customPayload = {}) {
+            unlockIosAudioEngine();
             if (state.activeRoomId.startsWith('dm:')) {
                 const peerTag = getPeerTagFromDmRoom(state.activeRoomId);
                 if (isUserBlocked(peerTag)) {
@@ -2908,6 +3141,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            setupAppleWebAppManifest();
             loadState();
             updateIdentityUI();
             applyBackgroundStyles();
@@ -2918,12 +3152,14 @@
             updateTabTitleAndFavicon();
             initRealtimeMesh();
 
-            // Prompt browser notification permission on first click if still default
-            document.addEventListener('click', function autoAskNotifOnce() {
-                if ('Notification' in window && Notification.permission === 'default') {
+            // Unlock iPhone Safari audio on first screen touch or click
+            document.addEventListener('touchstart', unlockIosAudioEngine, { passive: true, once: true });
+            document.addEventListener('click', function onFirstInteraction() {
+                unlockIosAudioEngine();
+                // On desktop/Android, auto-ask permission on first click; on iOS, wait for direct 🔔 button tap
+                if (!isAppleMobile() && hasNativeNotificationApi() && Notification.permission === 'default') {
                     requestNotificationPermission(false);
                 }
-                document.removeEventListener('click', autoAskNotifOnce);
             }, { once: true });
 
             const params = new URLSearchParams(window.location.search);
