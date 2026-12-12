@@ -140,6 +140,51 @@
 </head>
 <body class="h-screen w-screen flex flex-col select-none">
 
+    <!-- ==================== CHANGE 1: LOGIN SCREEN ==================== -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-[#09090b]/95 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md space-y-5 shadow-2xl border border-white/15">
+            <div class="flex flex-col items-center text-center space-y-2">
+                <div class="w-14 h-14 rounded-2xl accent-btn p-[2px] shadow-lg">
+                    <div class="w-full h-full bg-[#09090b] rounded-[14px] flex items-center justify-center text-2xl">
+                        💬
+                    </div>
+                </div>
+                <h1 class="text-xl font-black tracking-tight text-white">Welcome to PulseChat</h1>
+                <p class="text-xs text-zinc-400">Sign in with your display name & profile picture to start chatting and calling.</p>
+            </div>
+
+            <!-- Profile Picture Picker on Login Screen -->
+            <div class="flex flex-col items-center gap-2.5">
+                <div id="login-avatar-preview" class="w-20 h-20 rounded-2xl border-2 border-indigo-400/50 flex items-center justify-center text-2xl font-black text-white overflow-hidden shadow-xl bg-indigo-600">
+                    U
+                </div>
+                <label class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer text-xs font-bold text-white transition flex items-center gap-1.5">
+                    <span>📁 Choose Profile Picture from Files</span>
+                    <input type="file" class="hidden" onchange="handleLoginAvatarFileUpload(event)">
+                </label>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Username / Display Name</label>
+                    <input id="login-username-input" type="text" maxlength="20" placeholder="Enter your name..."
+                        oninput="updateLoginPreview()"
+                        onkeydown="if(event.key==='Enter') completeLogin()"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-400 select-text">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Status Message (Optional)</label>
+                    <input id="login-status-input" type="text" maxlength="45" placeholder="Ready to chat & FaceTime"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-indigo-400 select-text">
+                </div>
+            </div>
+
+            <button onclick="completeLogin()" class="w-full py-3 rounded-xl accent-btn hover:opacity-95 text-white font-extrabold text-sm shadow-lg transition">
+                Enter PulseChat →
+            </button>
+        </div>
+    </div>
+
     <!-- ==================== CHRISTMAS SNOWFALL CANVAS ==================== -->
     <canvas id="snow-canvas" class="hidden"></canvas>
 
@@ -201,6 +246,12 @@
             <button id="btn-notif-perm" onclick="handleNotificationButtonClick()" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-semibold transition" title="Enable Lock-Screen & Background Notifications">
                 🔔
                 <span id="notif-status-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
+            </button>
+
+            <!-- Games & Multiplayer Arcade Button -->
+            <button onclick="openModal('games-modal')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-xs font-bold flex items-center gap-1 transition" title="Play Games & Multiplayer">
+                <span>🎮</span>
+                <span class="hidden sm:inline">Games</span>
             </button>
 
             <!-- Custom Background Studio Button -->
@@ -599,13 +650,13 @@
                 </div>
             </div>
 
-            <!-- Avatar Mode & Upload -->
+            <!-- CHANGE 2: Avatar Mode & File Upload from Device Files -->
             <div class="space-y-2">
-                <label class="block text-[11px] font-bold uppercase text-zinc-400">Profile Picture & Emoji Avatar</label>
+                <label class="block text-[11px] font-bold uppercase text-zinc-400">Profile Picture (From Files) & Emoji Avatar</label>
                 <div class="flex items-center gap-2">
                     <label class="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer text-xs font-bold text-center text-white transition">
-                        📷 Upload Photo
-                        <input type="file" accept="image/*" class="hidden" onchange="handleProfileAvatarUpload(event)">
+                        📁 Choose File from Device
+                        <input type="file" class="hidden" onchange="handleProfileAvatarUpload(event)">
                     </label>
                     <button type="button" onclick="resetProfileAvatarToInitial()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs font-bold text-zinc-300 transition">
                         🔤 Initial
@@ -784,6 +835,50 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: GAMES & MULTIPLAYER ARCADE ==================== -->
+    <div id="games-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeGamesModal()">
+        <div class="glass-card rounded-3xl p-4 sm:p-6 w-full max-w-4xl max-h-[92vh] flex flex-col gap-3.5 shadow-2xl border border-white/15">
+            <!-- Header -->
+            <div class="flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🎮</span>
+                    <h3 class="text-base sm:text-lg font-extrabold text-white">PulseChat Arcade & Multiplayer</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-back-to-arcade" onclick="showGamesLobby()" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">← All Games</button>
+                    <button onclick="closeGamesModal()" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">✕</button>
+                </div>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div id="games-filter-bar" class="flex items-center gap-1.5 overflow-x-auto text-xs font-bold shrink-0 pb-1">
+                <button onclick="filterGamesList('all')" class="px-3 py-1.5 rounded-xl bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 shrink-0">All Games</button>
+                <button onclick="filterGamesList('multiplayer')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 shrink-0">👥 Multiplayer</button>
+                <button onclick="filterGamesList('action')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 shrink-0">⚔️ Action & Sim</button>
+                <button onclick="filterGamesList('classic')" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 shrink-0">🎱 Classic & Sandbox</button>
+            </div>
+
+            <!-- Games Grid Lobby -->
+            <div id="games-lobby-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto pr-1"></div>
+
+            <!-- Active Game Viewport (Iframe or Built-in Multiplayer) -->
+            <div id="active-game-stage" class="hidden flex-1 flex flex-col min-h-[380px] sm:min-h-[460px] rounded-2xl overflow-hidden border border-white/15 bg-black/70">
+                <div class="px-3.5 py-2 bg-white/5 border-b border-white/10 flex items-center justify-between text-xs shrink-0">
+                    <span id="active-game-name" class="font-extrabold text-indigo-300">Game</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="inviteRoomToCurrentGame()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold">📨 Invite Chat to Play</button>
+                        <a id="active-game-ext-link" href="#" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 font-bold">↗ New Tab</a>
+                    </div>
+                </div>
+                <!-- Embedded Web Game Iframe -->
+                <iframe id="game-embed-frame" src="" class="hidden w-full flex-1 border-0 bg-black" allowfullscreen allow="autoplay; fullscreen; gamepad"></iframe>
+
+                <!-- Built-In Live Multiplayer Arena (Syncs over PulseChat Internet Mesh) -->
+                <div id="builtin-mp-arena" class="hidden flex-1 p-4 flex flex-col items-center justify-center gap-4 text-center"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION STACK ==================== -->
     <div id="toast-container" class="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -849,6 +944,98 @@
                 blur: 18
             }
         };
+
+        /* ============================================================================
+           LOGIN SCREEN LOGIC (CHANGE 1)
+        ============================================================================ */
+        let loginDraftAvatarImage = '';
+
+        function initLoginScreen() {
+            const nameInput = document.getElementById('login-username-input');
+            const statusInput = document.getElementById('login-status-input');
+            if (nameInput && state.me.name && state.me.name !== 'User') {
+                nameInput.value = state.me.name;
+            }
+            if (statusInput && state.me.status) {
+                statusInput.value = state.me.status;
+            }
+            if (state.me.avatarType === 'image' && state.me.avatarImage) {
+                loginDraftAvatarImage = state.me.avatarImage;
+            }
+            updateLoginPreview();
+        }
+
+        function handleLoginAvatarFileUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('⚠️ Please select an image file from your files.');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 128;
+                    canvas.height = 128;
+                    const ctx = canvas.getContext('2d');
+                    const minSide = Math.min(img.width, img.height);
+                    const sx = (img.width - minSide) / 2;
+                    const sy = (img.height - minSide) / 2;
+                    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 128, 128);
+                    loginDraftAvatarImage = canvas.toDataURL('image/jpeg', 0.74);
+                    updateLoginPreview();
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function updateLoginPreview() {
+            const preview = document.getElementById('login-avatar-preview');
+            if (!preview) return;
+            const rawName = (document.getElementById('login-username-input').value || '').trim();
+            if (loginDraftAvatarImage) {
+                preview.innerHTML = `<img src="${loginDraftAvatarImage}" alt="Avatar" class="w-full h-full object-cover">`;
+            } else if (state.me.avatarType === 'emoji' && state.me.avatarEmoji) {
+                preview.textContent = state.me.avatarEmoji;
+            } else {
+                preview.textContent = (rawName || state.me.name || 'U')[0].toUpperCase();
+            }
+        }
+
+        function completeLogin() {
+            unlockIosAudioEngine();
+            const oldTag = state.me.tag;
+            const rawName = (document.getElementById('login-username-input').value || '').trim().replace(/#/g, '');
+            const rawStatus = (document.getElementById('login-status-input').value || '').trim();
+
+            if (rawName) {
+                state.me.name = rawName;
+                state.me.tag = `state.me.name#{state.me.discriminator}`;
+            }
+            if (rawStatus) {
+                state.me.status = rawStatus;
+            }
+            if (loginDraftAvatarImage) {
+                state.me.avatarType = 'image';
+                state.me.avatarImage = loginDraftAvatarImage;
+            }
+
+            subscribePersonalSignalTopic(oldTag, state.me.tag);
+            saveState();
+            updateIdentityUI();
+            renderSidebar();
+            renderMessages();
+            broadcastPresence('hello');
+
+            const loginEl = document.getElementById('login-screen');
+            if (loginEl) loginEl.classList.add('hidden');
+            showToast(`👋 Signed in as ${state.me.tag}`);
+        }
 
         /* ============================================================================
            PNG ICON GENERATOR (FIXES IOS LOCK-SCREEN NOTIFICATION ICON RENDERING)
@@ -1015,7 +1202,7 @@
 
         function renderAvatarInnerHtml(user) {
             if (user.avatarType === 'image' && user.avatarImage) {
-                return `<img src="${user.avatarImage}" alt="${escapeHtml(user.name)}" class="w-full h-full object-cover">`;
+                return `<img src="user.avatarImage"alt="{escapeHtml(user.name)}" class="w-full h-full object-cover">`;
             }
             if (user.avatarType === 'emoji' && user.avatarEmoji) {
                 return `<span>${escapeHtml(user.avatarEmoji)}</span>`;
@@ -1041,6 +1228,11 @@
         function handleProfileAvatarUpload(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('⚠️ Please select an image file from your files.');
+                event.target.value = '';
+                return;
+            }
             const reader = new FileReader();
             reader.onload = () => {
                 const img = new Image();
@@ -1113,7 +1305,7 @@
             }
             const colors = { online: 'bg-emerald-400', idle: 'bg-amber-400', dnd: 'bg-rose-500' };
             if (dot) dot.className = `absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-zinc-950 ${colors[presenceVal] || 'bg-emerald-400'}`;
-            if (tagEl) tagEl.textContent = `${nameVal}#${state.me.discriminator}`;
+            if (tagEl) tagEl.textContent = `nameVal#{state.me.discriminator}`;
             if (nameEl) nameEl.textContent = nameVal;
             if (statusEl) statusEl.textContent = statusVal || 'Online';
             if (bioEl) bioEl.textContent = bioVal;
@@ -1151,10 +1343,10 @@
                 actionsEl.innerHTML = blocked ? `
                     <button onclick="unblockUser('${escapeHtml(user.tag)}'); closeModal('view-profile-modal')" class="col-span-2 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold">✅ Unblock User</button>
                 ` : `
-                    <button onclick="openDmRoom('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">💬 Message</button>
-                    <button onclick="startDirectFaceTime('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}', true); closeModal('view-profile-modal')" class="py-2 rounded-xl accent-btn text-white font-bold">📹 FaceTime</button>
+                    <button onclick="openDmRoom('escapeHtml(user.tag)','{escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">💬 Message</button>
+                    <button onclick="startDirectFaceTime('escapeHtml(user.tag)','{escapeHtml(user.name)}', true); closeModal('view-profile-modal')" class="py-2 rounded-xl accent-btn text-white font-bold">📹 FaceTime</button>
                     ${isFriend ? '' : `<button onclick="sendQuickFriendReq('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold">➕ Add Friend</button>`}
-                    <button onclick="blockUser('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="${isFriend ? 'col-span-2' : ''} py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 font-bold">🚫 Block</button>
+                    <button onclick="blockUser('escapeHtml(user.tag)','{escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="${isFriend ? 'col-span-2' : ''} py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 font-bold">🚫 Block</button>
                 `;
             }
             openModal('view-profile-modal');
@@ -1933,6 +2125,10 @@
                         roomId: pkt.group.id
                     });
                 }
+            } else if (pkt.type === 'game_sync' && pkt.state) {
+                mpGameState = pkt.state;
+                if (currentLaunchedGame && currentLaunchedGame.builtin === 'ttt') renderMultiplayerTTT();
+                if (currentLaunchedGame && currentLaunchedGame.builtin === 'c4') renderMultiplayerC4();
             } else if (pkt.type === 'rtc_signal') {
                 handleRtcSignal(pkt);
             }
@@ -2260,7 +2456,7 @@
 
         function showIncomingCallBanner(callerName, withVideo, callerTag = null) {
             const bar = document.getElementById('incoming-call-bar');
-            document.getElementById('incoming-call-title').textContent = `${callerName} is calling (${withVideo ? 'FaceTime Video' : 'Voice Call'})`;
+            document.getElementById('incoming-call-title').textContent = `callerNameiscalling({withVideo ? 'FaceTime Video' : 'Voice Call'})`;
             document.getElementById('incoming-call-sub').textContent = withVideo ? '📹 Tap Accept to join with your camera & mic' : '📞 Tap Accept to join voice call';
             bar.classList.remove('hidden');
             startRingtone();
@@ -2490,7 +2686,7 @@
             }
             if (label) {
                 const count = 1 + Object.keys(callState.remoteStreams).length;
-                label.textContent = `FaceTime Live • ${callState.camEnabled ? 'Video Camera On' : 'Voice Only'} (${count} connected)`;
+                label.textContent = `FaceTime Live • callState.camEnabled?'VideoCameraOn':'VoiceOnly'({count} connected)`;
             }
         }
 
@@ -2670,20 +2866,22 @@
                         const item = document.createElement('div');
                         item.className = `w-full p-2 rounded-xl flex items-center justify-between gap-2 transition ${active ? 'bg-indigo-500/25 border border-indigo-400/35 text-white' : hasUnread ? 'bg-rose-500/10 border border-rose-500/30 text-white' : 'hover:bg-white/5 text-zinc-300'}`;
                         item.innerHTML = `
-                            <button onclick="openDmRoom('${escapeHtml(pTag)}', '${escapeHtml(profile.name)}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-                                <div class="relative w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs text-white shrink-0 overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
-                                    ${renderAvatarInnerHtml(profile)}
+                            <button onclick="openDmRoom('escapeHtml(pTag)','{escapeHtml(profile.name)}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                                <div class="relative w-8 h-8 shrink-0">
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs text-white overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
+                                        ${renderAvatarInnerHtml(profile)}
+                                    </div>
+                                    ${hasUnread ? '<span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-500 ring-2 ring-zinc-950 shadow-[0_0_8px_rgba(239,68,68,0.9)] animate-pulse z-10" title="New message"></span>' : ''}
                                     <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-zinc-950 ${isOnline ? 'bg-emerald-400' : 'bg-zinc-500'}"></span>
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1.5">
                                         <span class="font-bold truncate">${escapeHtml(profile.name)}</span>
-                                        ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
                                     </div>
                                     <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(profile.status || pTag)}</div>
                                 </div>
                             </button>
-                            <button onclick="startDirectFaceTime('${escapeHtml(pTag)}', '${escapeHtml(profile.name)}', true)" class="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-xs shrink-0" title="FaceTime Video Call">📹</button>
+                            <button onclick="startDirectFaceTime('escapeHtml(pTag)','{escapeHtml(profile.name)}', true)" class="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-xs shrink-0" title="FaceTime Video Call">📹</button>
                         `;
                         list.appendChild(item);
                     });
@@ -2726,22 +2924,24 @@
                         const row = document.createElement('div');
                         row.className = 'p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
                         row.innerHTML = `
-                            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')">
-                                <div class="w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white shrink-0 overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
-                                    ${renderAvatarInnerHtml(profile)}
+                            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('escapeHtml(f.tag)','{escapeHtml(profile.name)}')">
+                                <div class="relative w-7 h-7 shrink-0">
+                                    <div class="w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
+                                        ${renderAvatarInnerHtml(profile)}
+                                    </div>
+                                    ${hasUnread ? '<span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-500 ring-2 ring-zinc-950 shadow-[0_0_8px_rgba(239,68,68,0.9)] animate-pulse z-10" title="New message"></span>' : ''}
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5">
                                         <span class="font-bold text-white truncate">${escapeHtml(profile.name)}</span>
-                                        ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
                                     </div>
                                     <div class="mono text-[10px] text-zinc-400 truncate">${escapeHtml(f.tag)}</div>
                                 </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                <button onclick="openDmRoom('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]">Text</button>
-                                <button onclick="startDirectFaceTime('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]">📹</button>
-                                <button onclick="blockUser('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
+                                <button onclick="openDmRoom('escapeHtml(f.tag)','{escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]">Text</button>
+                                <button onclick="startDirectFaceTime('escapeHtml(f.tag)','{escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]">📹</button>
+                                <button onclick="blockUser('escapeHtml(f.tag)','{escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
                             </div>
                         `;
                         list.appendChild(row);
@@ -2779,25 +2979,27 @@
                     const row = document.createElement('div');
                     row.className = 'p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
                     row.innerHTML = `
-                        <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')">
-                            <div class="relative w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white shrink-0 overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
-                                ${renderAvatarInnerHtml(profile)}
+                        <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('escapeHtml(u.tag)','{escapeHtml(profile.name)}')">
+                            <div class="relative w-7 h-7 shrink-0">
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
+                                    ${renderAvatarInnerHtml(profile)}
+                                </div>
+                                ${hasUnread ? '<span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-500 ring-2 ring-zinc-950 shadow-[0_0_8px_rgba(239,68,68,0.9)] animate-pulse z-10" title="New message"></span>' : ''}
                                 <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400"></span>
                             </div>
                             <div class="min-w-0">
                                 <div class="flex items-center gap-1.5">
                                     <span class="font-bold text-white truncate">${escapeHtml(profile.name)} ${u.isMe ? '(You)' : ''}</span>
-                                    ${hasUnread ? '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" title="New message"></span>' : ''}
                                 </div>
                                 <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(profile.status || u.tag)}</div>
                             </div>
                         </div>
                         ${u.isMe ? '' : `
                             <div class="flex items-center gap-1 shrink-0">
-                                <button onclick="openDmRoom('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]" title="Direct Message">💬</button>
-                                <button onclick="startDirectFaceTime('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]" title="FaceTime Video Call">📹</button>
-                                <button onclick="sendQuickFriendReq('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-[10px]" title="Add Friend">+</button>
-                                <button onclick="blockUser('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
+                                <button onclick="openDmRoom('escapeHtml(u.tag)','{escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]" title="Direct Message">💬</button>
+                                <button onclick="startDirectFaceTime('escapeHtml(u.tag)','{escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]" title="FaceTime Video Call">📹</button>
+                                <button onclick="sendQuickFriendReq('escapeHtml(u.tag)','{escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-[10px]" title="Add Friend">+</button>
+                                <button onclick="blockUser('escapeHtml(u.tag)','{escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
                             </div>
                         `}
                     `;
@@ -3058,11 +3260,11 @@
                 const timeStr = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 let mediaHtml = '';
                 if (m.imageUrl) {
-                    mediaHtml += `<img src="${escapeHtml(m.imageUrl)}" onclick="openMediaPreview('${escapeHtml(m.imageUrl)}', '${escapeHtml(senderProfile.name)}')" class="mt-1.5 rounded-xl max-h-60 max-w-full object-contain cursor-pointer border border-white/10">`;
+                    mediaHtml += `<img src="escapeHtml(m.imageUrl)"onclick="openMediaPreview('{escapeHtml(m.imageUrl)}', '${escapeHtml(senderProfile.name)}')" class="mt-1.5 rounded-xl max-h-60 max-w-full object-contain cursor-pointer border border-white/10">`;
                 }
                 if (m.fileData) {
                     mediaHtml += `
-                        <a href="${m.fileData.url}" download="${escapeHtml(m.fileData.name)}" class="mt-1.5 p-2.5 rounded-xl bg-black/40 border border-white/15 flex items-center gap-2 text-xs text-indigo-300 hover:bg-black/60">
+                        <a href="m.fileData.url"download="{escapeHtml(m.fileData.name)}" class="mt-1.5 p-2.5 rounded-xl bg-black/40 border border-white/15 flex items-center gap-2 text-xs text-indigo-300 hover:bg-black/60">
                             <span>📄</span>
                             <span class="truncate font-semibold">${escapeHtml(m.fileData.name)}</span>
                             <span class="text-[10px] text-zinc-400">⬇</span>
@@ -3075,7 +3277,7 @@
                     : '';
 
                 const avatarBtn = isMine ? '' : `
-                    <button type="button" onclick="openUserProfileModal('${escapeHtml(m.senderTag)}', '${escapeHtml(senderProfile.name)}')" class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 overflow-hidden shadow mb-0.5 hover:scale-105 transition" style="background:${senderProfile.accentColor || '#6366f1'};" title="View ${escapeHtml(senderProfile.name)}'s Profile">
+                    <button type="button" onclick="openUserProfileModal('escapeHtml(m.senderTag)','{escapeHtml(senderProfile.name)}')" class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 overflow-hidden shadow mb-0.5 hover:scale-105 transition" style="background:${senderProfile.accentColor || '#6366f1'};" title="View ${escapeHtml(senderProfile.name)}'s Profile">
                         ${renderAvatarInnerHtml(senderProfile)}
                     </button>
                 `;
@@ -3086,9 +3288,9 @@
                     ${avatarBtn}
                     <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[82%] sm:max-w-[70%]">
                         <div class="flex items-center gap-2 mb-0.5 px-1">
-                            <button type="button" onclick="openUserProfileModal('${escapeHtml(m.senderTag)}', '${escapeHtml(senderProfile.name)}')" class="text-[11px] font-bold hover:underline ${isMine ? 'text-indigo-300' : 'text-zinc-300'}">${escapeHtml(senderProfile.name)}</button>
+                            <button type="button" onclick="openUserProfileModal('escapeHtml(m.senderTag)','{escapeHtml(senderProfile.name)}')" class="text-[11px] font-bold hover:underline isMine?'text-indigo-300':'text-zinc-300'">{escapeHtml(senderProfile.name)}</button>
                             <span class="text-[10px] text-zinc-500">${timeStr}</span>
-                            <button onclick="setReplyTarget('${escapeHtml(senderProfile.name)}', '${escapeHtml((m.text || 'Media').slice(0, 40))}')" class="text-[10px] text-zinc-500 hover:text-white">↩</button>
+                            <button onclick="setReplyTarget('escapeHtml(senderProfile.name)','{escapeHtml((m.text || 'Media').slice(0, 40))}')" class="text-[10px] text-zinc-500 hover:text-white">↩</button>
                         </div>
                         <div ${bubbleStyle} class="w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm break-words shadow ${isMine ? 'text-white' : 'glass-surface text-zinc-100'}">
                             ${replyHtml}
@@ -3274,7 +3476,7 @@
                 };
                 btn.className = 'rounded-xl overflow-hidden bg-black/50 border border-white/10 hover:border-indigo-400 transition group relative aspect-video';
                 btn.innerHTML = `
-                    <img src="${item.url}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover">
+                    <img src="item.url"alt="{escapeHtml(item.title)}" class="w-full h-full object-cover">
                     <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-bold text-white">${escapeHtml(item.title)}</span>
                 `;
                 grid.appendChild(btn);
@@ -3327,7 +3529,7 @@
 
             if (nameVal) {
                 state.me.name = nameVal;
-                state.me.tag = `${state.me.name}#${state.me.discriminator}`;
+                state.me.tag = `state.me.name#{state.me.discriminator}`;
             }
             state.me.presence = presenceVal;
             state.me.status = statusVal || 'Online';
@@ -3500,6 +3702,288 @@
         /* ============================================================================
            UTILITIES, MODALS & INITIALIZATION
         ============================================================================ */
+        /* ============================================================================
+           GAMES ARCADE & MULTIPLAYER ENGINE
+        ============================================================================ */
+        const GAMES_CATALOG = [
+            {
+                id: 'ww3',
+                title: 'WW3',
+                category: 'action',
+                multiplayer: true,
+                badge: '⚔️ Action / Multiplayer',
+                desc: 'Modern warfare action combat.',
+                // PASTE YOUR WW3 URL BELOW:
+                url: 'gcpdswat.github.io/WW3/'
+            },
+            {
+                id: 'boat-sim',
+                title: 'Boat Simulator',
+                category: 'action',
+                multiplayer: false,
+                badge: '🚤 Simulator',
+                desc: 'Drive, steer, and explore open waters.',
+                // PASTE YOUR BOAT SIMULATOR URL BELOW:
+                url: 'https://gcpdswat.github.io/maritime-game/'
+            },
+            {
+                id: 'ngon',
+                title: 'n-gon',
+                category: 'action',
+                multiplayer: false,
+                badge: '🔷 Physics Shooter',
+                desc: '2D physics roguelite shooter.',
+                // PASTE YOUR N-GON URL BELOW (default official link included):
+                url: 'https://landgreen.github.io/n-gon/'
+            },
+            {
+                id: 'minecraft',
+                title: 'Minecraft Classic',
+                category: 'classic',
+                multiplayer: true,
+                badge: '⛏️ Sandbox Multiplayer',
+                desc: 'Build blocks with friends in your browser.',
+                url: 'https://qiniu.keepwork.com/cqdjh/Rhjxxrcraft_1.8.8.html?e=4950684581&token=LYZsjH0681n9sWZqCM4E2KmU6DsJOE7CAM4O3eJq:BElOF9DjwDviPRa_xccyZ4Mio74='
+            },
+            {
+                id: 'pool',
+                title: '8-Ball Pool (2-Player)',
+                category: 'classic',
+                multiplayer: true,
+                badge: '🎱 2P Pass & Play / Online',
+                desc: 'Built-in interactive 8-Ball Pool table.',
+                builtin: 'pool'
+            },
+            {
+                id: 'mp-ttt',
+                title: 'Live Multiplayer Tic-Tac-Toe',
+                category: 'multiplayer',
+                multiplayer: true,
+                badge: '🌐 Live Chat Sync',
+                desc: 'Play live against anyone in your active PulseChat room!',
+                builtin: 'ttt'
+            },
+            {
+                id: 'mp-connect4',
+                title: 'Live Multiplayer Connect 4',
+                category: 'multiplayer',
+                multiplayer: true,
+                badge: '🔴🟡 Live Chat Sync',
+                desc: 'Drop discs in real-time with friends in chat.',
+                builtin: 'c4'
+            }
+        ];
+
+        let currentLaunchedGame = null;
+        let mpGameState = {
+            tttBoard: Array(9).fill(''),
+            tttTurn: 'X',
+            c4Board: Array(42).fill(''),
+            c4Turn: 'R'
+        };
+
+        function renderGamesLobby(filter = 'all') {
+            const grid = document.getElementById('games-lobby-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            const items = GAMES_CATALOG.filter(g => {
+                if (filter === 'all') return true;
+                if (filter === 'multiplayer') return g.multiplayer;
+                return g.category === filter;
+            });
+
+            items.forEach(game => {
+                const needsUrl = game.url && game.url.startsWith('PASTE_YOUR_');
+                const card = document.createElement('div');
+                card.className = 'p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 flex flex-col justify-between gap-3 transition';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">${game.badge}</span>
+                            ${game.multiplayer ? '<span class="text-[10px] font-bold text-emerald-300">● Multiplayer</span>' : ''}
+                        </div>
+                        <h4 class="text-sm font-extrabold text-white">${escapeHtml(game.title)}</h4>
+                        <p class="text-xs text-zinc-400 mt-1">${escapeHtml(game.desc)}</p>
+                    </div>
+                    <button onclick="launchGame('${game.id}')" class="w-full py-2 rounded-xl accent-btn hover:opacity-95 text-white font-extrabold text-xs shadow">
+                        ${needsUrl ? '⚠️ Paste URL in Code to Play' : '▶ Play Now'}
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterGamesList(cat) {
+            renderGamesLobby(cat);
+        }
+
+        function showGamesLobby() {
+            currentLaunchedGame = null;
+            document.getElementById('games-lobby-grid').classList.remove('hidden');
+            document.getElementById('games-filter-bar').classList.remove('hidden');
+            document.getElementById('active-game-stage').classList.add('hidden');
+            document.getElementById('btn-back-to-arcade').classList.add('hidden');
+            document.getElementById('game-embed-frame').src = '';
+        }
+
+        function closeGamesModal() {
+            showGamesLobby();
+            closeModal('games-modal');
+        }
+
+        function launchGame(gameId) {
+            const game = GAMES_CATALOG.find(g => g.id === gameId);
+            if (!game) return;
+            if (game.url && game.url.startsWith('PASTE_YOUR_')) {
+                showToast(`Paste your ${game.title} URL into GAMES_CATALOG in the code first!`);
+                return;
+            }
+            currentLaunchedGame = game;
+            document.getElementById('games-lobby-grid').classList.add('hidden');
+            document.getElementById('games-filter-bar').classList.add('hidden');
+            document.getElementById('active-game-stage').classList.remove('hidden');
+            document.getElementById('btn-back-to-arcade').classList.remove('hidden');
+            document.getElementById('active-game-name').textContent = game.title;
+
+            const iframe = document.getElementById('game-embed-frame');
+            const arena = document.getElementById('builtin-mp-arena');
+            const extLink = document.getElementById('active-game-ext-link');
+
+            if (game.builtin) {
+                iframe.classList.add('hidden');
+                iframe.src = '';
+                extLink.classList.add('hidden');
+                arena.classList.remove('hidden');
+                if (game.builtin === 'ttt') renderMultiplayerTTT();
+                else if (game.builtin === 'c4') renderMultiplayerC4();
+                else if (game.builtin === 'pool') renderBuiltInPool();
+            } else {
+                arena.classList.add('hidden');
+                extLink.classList.remove('hidden');
+                extLink.href = game.url;
+                iframe.classList.remove('hidden');
+                iframe.src = game.url;
+            }
+        }
+
+        function inviteRoomToCurrentGame() {
+            if (!currentLaunchedGame) return;
+            sendMessage({ text: `🎮 Join me in ${currentLaunchedGame.title}! Click 🎮 Games at the top to play together!` });
+            showToast(`Sent game invite to chat!`);
+        }
+
+        /* --- Built-in Live Multiplayer Tic-Tac-Toe --- */
+        function renderMultiplayerTTT() {
+            const arena = document.getElementById('builtin-mp-arena');
+            const win = checkTttWinner(mpGameState.tttBoard);
+            arena.innerHTML = `
+                <div class="text-sm font-extrabold text-white">Live Multiplayer Tic-Tac-Toe • Turn: <span class="text-indigo-300">${win ? 'Winner: ' + win : mpGameState.tttTurn}</span></div>
+                <div class="grid grid-cols-3 gap-2">
+                    ${mpGameState.tttBoard.map((cell, idx) => `
+                        <button onclick="playTttMove(${idx})" class="w-20 h-20 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-2xl font-black cell==='X'?'text-indigo-300':'text-rose-400'">{cell}</button>
+                    `).join('')}
+                </div>
+                <button onclick="resetMpGame('ttt')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">Reset Board</button>
+            `;
+        }
+
+        function playTttMove(idx) {
+            if (mpGameState.tttBoard[idx] || checkTttWinner(mpGameState.tttBoard)) return;
+            mpGameState.tttBoard[idx] = mpGameState.tttTurn;
+            mpGameState.tttTurn = mpGameState.tttTurn === 'X' ? 'O' : 'X';
+            renderMultiplayerTTT();
+            publishPacket({ type: 'game_sync', game: 'ttt', state: mpGameState });
+        }
+
+        function checkTttWinner(b) {
+            const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (const [a, c, d] of lines) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+            return b.includes('') ? null : 'Draw';
+        }
+
+        /* --- Built-in Live Multiplayer Connect 4 --- */
+        function renderMultiplayerC4() {
+            const arena = document.getElementById('builtin-mp-arena');
+            arena.innerHTML = `
+                <div class="text-sm font-extrabold text-white">Live Multiplayer Connect 4 • Turn: ${mpGameState.c4Turn === 'R' ? '🔴 Red' : '🟡 Yellow'}</div>
+                <div class="grid grid-cols-7 gap-1.5 p-3 rounded-2xl bg-indigo-950/70 border border-indigo-400/30">
+                    ${mpGameState.c4Board.map((cell, idx) => `
+                        <button onclick="playC4Move(${idx % 7})" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/15 ${cell === 'R' ? 'bg-rose-500' : cell === 'Y' ? 'bg-amber-400' : 'bg-black/60'}"></button>
+                    `).join('')}
+                </div>
+                <button onclick="resetMpGame('c4')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">Reset Board</button>
+            `;
+        }
+
+        function playC4Move(col) {
+            for (let r = 5; r >= 0; r--) {
+                const idx = r * 7 + col;
+                if (!mpGameState.c4Board[idx]) {
+                    mpGameState.c4Board[idx] = mpGameState.c4Turn;
+                    mpGameState.c4Turn = mpGameState.c4Turn === 'R' ? 'Y' : 'R';
+                    renderMultiplayerC4();
+                    publishPacket({ type: 'game_sync', game: 'c4', state: mpGameState });
+                    return;
+                }
+            }
+        }
+
+        function resetMpGame(kind) {
+            if (kind === 'ttt') { mpGameState.tttBoard = Array(9).fill(''); mpGameState.tttTurn = 'X'; renderMultiplayerTTT(); }
+            if (kind === 'c4') { mpGameState.c4Board = Array(42).fill(''); mpGameState.c4Turn = 'R'; renderMultiplayerC4(); }
+            publishPacket({ type: 'game_sync', game: kind, state: mpGameState });
+        }
+
+        /* --- Built-in 8-Ball Pool Mini-Table --- */
+        function renderBuiltInPool() {
+            const arena = document.getElementById('builtin-mp-arena');
+            arena.innerHTML = `
+                <div class="text-xs font-bold text-emerald-300">🎱 Click anywhere on the pool table to aim & shoot the cue ball!</div>
+                <canvas id="pool-canvas" width="520" height="270" class="rounded-2xl border-4 border-amber-800 bg-emerald-800 max-w-full cursor-crosshair shadow-xl"></canvas>
+            `;
+            const canvas = document.getElementById('pool-canvas');
+            const ctx = canvas.getContext('2d');
+            const balls = [
+                { x: 130, y: 135, vx: 0, vy: 0, color: '#ffffff' },
+                { x: 350, y: 135, vx: 0, vy: 0, color: '#facc15' },
+                { x: 370, y: 123, vx: 0, vy: 0, color: '#ef4444' },
+                { x: 370, y: 147, vx: 0, vy: 0, color: '#3b82f6' },
+                { x: 390, y: 135, vx: 0, vy: 0, color: '#111827' }
+            ];
+            canvas.onclick = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+                const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+                const dx = mx - balls[0].x, dy = my - balls[0].y;
+                const dist = Math.hypot(dx, dy) || 1;
+                balls[0].vx = (dx / dist) * 9;
+                balls[0].vy = (dy / dist) * 9;
+            };
+            function step() {
+                if (!document.getElementById('pool-canvas')) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                // Pockets
+                [[12,12],[260,10],[508,12],[12,258],[260,260],[508,258]].forEach(([px,py]) => {
+                    ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI*2); ctx.fill();
+                });
+                balls.forEach((b, i) => {
+                    b.x += b.vx; b.y += b.vy; b.vx *= 0.985; b.vy *= 0.985;
+                    if (b.x < 18 || b.x > canvas.width - 18) b.vx *= -1;
+                    if (b.y < 18 || b.y > canvas.height - 18) b.vy *= -1;
+                    for (let j = i + 1; j < balls.length; j++) {
+                        const o = balls[j], dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy);
+                        if (d > 0 && d < 20) {
+                            const nx = dx / d, ny = dy / d, p = (b.vx - o.vx) * nx + (b.vy - o.vy) * ny;
+                            b.vx -= p * nx; b.vy -= p * ny; o.vx += p * nx; o.vy += p * ny;
+                        }
+                    }
+                    ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, Math.PI*2); ctx.fill();
+                });
+                requestAnimationFrame(step);
+            }
+            step();
+        }
+
         function openModal(id) {
             if (id === 'group-modal') {
                 const checklist = document.getElementById('group-friend-checklist');
@@ -3508,7 +3992,7 @@
                     ? availableFriends.map(f => `
                         <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 cursor-pointer">
                             <input type="checkbox" value="${escapeHtml(f.tag)}" class="group-friend-chk accent-indigo-500">
-                            <span>${escapeHtml(f.name)} <span class="mono text-zinc-400">(${escapeHtml(f.tag)})</span></span>
+                            <span>escapeHtml(f.name)<spanclass="monotext-zinc-400">({escapeHtml(f.tag)})</span></span>
                         </label>
                     `).join('')
                     : '<div class="text-zinc-400">Add friends first or share the Group Invite Code after creating!</div>';
@@ -3530,6 +4014,8 @@
                 updateIdentityUI();
                 refreshProfilePreview();
                 updateNotificationPermissionUI();
+            } else if (id === 'games-modal') {
+                renderGamesLobby('all');
             }
             document.getElementById(id).classList.remove('hidden');
         }
@@ -3577,7 +4063,7 @@
         }
 
         function copyFriendInviteUrl() {
-            const url = `${window.location.origin}${window.location.pathname}?add=${encodeURIComponent(state.me.tag)}`;
+            const url = `window.location.origin{window.location.pathname}?add=${encodeURIComponent(state.me.tag)}`;
             copyTextToClipboard(url);
             showToast('🔗 Global Invite link copied to clipboard!');
         }
@@ -3610,7 +4096,7 @@
         }
 
         function linkifyText(escaped) {
-            return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" class="underline text-indigo-200 hover:text-white">$1</a>');
+            return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="1"target="blank"rel="noopener"class="underlinetext-indigo-200hover:text-white">1</a>');
         }
 
         function saveState() {
@@ -3665,6 +4151,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             setupAppleWebAppManifest();
             loadState();
+            initLoginScreen();
             updateIdentityUI();
             applyBackgroundStyles();
             updateNotificationPermissionUI();
@@ -3692,3 +4179,4 @@
     </script>
 </body>
 </html>
+
