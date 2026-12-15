@@ -222,6 +222,45 @@
         </div>
     </div>
 
+
+    <!-- ==================== WAITING FOR ACCESS GATE SCREEN ==================== -->
+    <div id="waiting-access-screen" class="hidden fixed inset-0 z-[110] bg-[#09090b]/98 backdrop-blur-2xl flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md space-y-5 shadow-2xl border border-amber-400/30 text-center">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-3xl animate-pulse">
+                ⏳
+            </div>
+            <div class="space-y-1.5">
+                <h2 class="text-xl font-black tracking-tight text-white">Waiting for Access</h2>
+                <p class="text-xs text-zinc-300 leading-relaxed">
+                    Your account name (<span id="waiting-access-tag" class="font-bold text-amber-300 mono">User#0000</span>) does not already have access. Waiting for an administrator to accept your request...
+                </p>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-[11px] text-zinc-400 space-y-1">
+                <div>✅ When an admin <span class="text-emerald-300 font-bold">accepts</span>, you will automatically join.</div>
+                <div>🚫 If an admin <span class="text-rose-300 font-bold">denies</span> the request, you will be blocked.</div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="sendRegistrationApprovalPing()" class="flex-1 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-extrabold text-xs transition">
+                    📨 Ping Admins Again
+                </button>
+                <button onclick="returnToLoginFromWaiting()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-zinc-200 font-bold text-xs transition">
+                    ← Change Name
+                </button>
+            </div>
+
+            <div class="pt-2 border-t border-white/10 flex items-center gap-1.5">
+                <input id="waiting-admin-code-input" type="password" maxlength="20" placeholder="Admin Passcode"
+                    onkeydown="if(event.key==='Enter') approveFromWaitingScreen()"
+                    class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-white/15 mono text-xs text-white focus:outline-none focus:border-amber-400 select-text">
+                <button onclick="approveFromWaitingScreen()" class="px-3.5 py-2 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/35 text-emerald-200 font-bold text-xs">
+                    Unlock
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== CHRISTMAS SNOWFALL CANVAS ==================== -->
     <canvas id="snow-canvas" class="hidden"></canvas>
 
@@ -1327,9 +1366,48 @@
             return AUTO_OWNER_FRIENDS.some(o => o.tag.toLowerCase() === norm);
         }
 
+        function hasPreApprovedAccountName(nameOrTag) {
+            if (!nameOrTag) return false;
+            const norm = String(nameOrTag).trim().toLowerCase();
+            if (isOwnerTag(norm)) return true;
+            if (Array.isArray(state.approvedUsers)) {
+                return state.approvedUsers.some(u => {
+                    const uNorm = String(u).trim().toLowerCase();
+                    return uNorm === norm || uNorm.split('#')[0] === norm.split('#')[0];
+                });
+            }
+            return false;
+        }
+
         function isCurrentUserApproved() {
             if (isOwnerTag(state.me.tag)) return true;
+            if (hasPreApprovedAccountName(state.me.tag) || hasPreApprovedAccountName(state.me.name)) return true;
             return state.chatApproved === true;
+        }
+
+        function returnToLoginFromWaiting() {
+            const waitEl = document.getElementById('waiting-access-screen');
+            const loginEl = document.getElementById('login-screen');
+            if (waitEl) waitEl.classList.add('hidden');
+            if (loginEl) loginEl.classList.remove('hidden');
+        }
+
+        function approveFromWaitingScreen() {
+            const input = document.getElementById('waiting-admin-code-input');
+            const val = (input ? input.value : '').trim();
+            if (val === ADMIN_PASSCODE) {
+                state.chatApproved = true;
+                state.chatDenied = false;
+                if (!Array.isArray(state.approvedUsers)) state.approvedUsers = [];
+                if (!state.approvedUsers.includes(state.me.tag)) state.approvedUsers.push(state.me.tag);
+                if (input) input.value = '';
+                saveState();
+                updateApprovalLockUI();
+                publishPacket({ type: 'user_self_approved', tag: state.me.tag }, null);
+                showToast('✅ Access granted! Welcome to PulseChat.');
+            } else {
+                showToast('❌ Incorrect Admin Code');
+            }
         }
 
         function ensureAutoOwnerFriends() {
@@ -1356,40 +1434,39 @@
 
         function updateApprovalLockUI() {
             const approved = isCurrentUserApproved();
+            const waitScreen = document.getElementById('waiting-access-screen');
+            const waitTagEl = document.getElementById('waiting-access-tag');
             const banner = document.getElementById('pending-approval-banner');
-            const titleEl = document.getElementById('pending-approval-title');
-            const descEl = document.getElementById('pending-approval-desc');
             const composerBar = document.getElementById('composer-bar');
 
+            if (waitTagEl) waitTagEl.textContent = state.me.tag || state.me.name;
+
+            if (state.chatDenied) {
+                if (waitScreen) waitScreen.classList.add('hidden');
+                applyLocalAccountBan({
+                    tag: state.me.tag,
+                    reason: 'Access request denied by administrator',
+                    durationLabel: 'Permanent',
+                    expiresAt: null,
+                    bannedAt: Date.now()
+                });
+                return;
+            }
+
             if (approved) {
+                if (waitScreen) waitScreen.classList.add('hidden');
                 if (banner) banner.classList.add('hidden');
                 if (composerBar) {
                     const blocked = state.activeRoomId.startsWith('dm:') && isUserBlocked(getPeerTagFromDmRoom(state.activeRoomId));
                     if (!blocked) composerBar.classList.remove('hidden');
                 }
             } else {
-                if (banner) {
-                    banner.classList.remove('hidden');
-                    if (state.chatDenied) {
-                        banner.className = 'px-4 py-3 bg-rose-950/90 border-t border-rose-500/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs shrink-0';
-                        if (titleEl) {
-                            titleEl.className = 'font-extrabold text-rose-200';
-                            titleEl.textContent = '🚫 Access Denied by Administrator';
-                        }
-                        if (descEl) {
-                            descEl.innerHTML = 'Your request to access PulseChat texting was denied by an administrator. You cannot send messages unless approved.';
-                        }
-                    } else {
-                        banner.className = 'px-4 py-3 bg-amber-950/85 border-t border-amber-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs shrink-0';
-                        if (titleEl) {
-                            titleEl.className = 'font-extrabold text-amber-200';
-                            titleEl.textContent = '🔒 Waiting for Owner Approval to Text';
-                        }
-                        if (descEl) {
-                            descEl.innerHTML = 'You are automatically friends with <span class="font-bold text-white">OWNER K#5164</span>, <span class="font-bold text-white">OWNER D#7843</span>, and <span class="font-bold text-white">GCPD S.W.A.T.#7843</span>. An owner must approve you with the Admin Code before you can start texting.';
-                        }
-                    }
+                const loginEl = document.getElementById('login-screen');
+                const loginHidden = !loginEl || loginEl.classList.contains('hidden');
+                if (waitScreen && loginHidden) {
+                    waitScreen.classList.remove('hidden');
                 }
+                if (banner) banner.classList.add('hidden');
                 if (composerBar) composerBar.classList.add('hidden');
             }
         }
@@ -1472,9 +1549,21 @@
                 sendRegistrationApprovalPing();
             }
 
+            if (hasPreApprovedAccountName(state.me.tag) || hasPreApprovedAccountName(state.me.name)) {
+                state.chatApproved = true;
+                state.chatDenied = false;
+                saveState();
+            }
+
             const loginEl = document.getElementById('login-screen');
             if (loginEl) loginEl.classList.add('hidden');
-            showToast(`👋 Signed in as ${state.me.tag}`);
+            updateApprovalLockUI();
+            if (!isCurrentUserApproved()) {
+                sendRegistrationApprovalPing();
+                showToast('⏳ Waiting for admin access approval...');
+            } else {
+                showToast(`👋 Signed in as ${state.me.tag}`);
+            }
         }
 
         /* ============================================================================
@@ -5741,6 +5830,8 @@
             renderSidebar();
             renderAdminDashboard();
 
+            adminBanUser(cleanTag, 'Access request denied by administrator', { durationLabel: 'Permanent', expiresAt: null });
+
             const denyPayload = {
                 type: 'admin_deny_user',
                 targetTag: cleanTag,
@@ -5749,7 +5840,7 @@
             };
             publishPacket(denyPayload, cleanTag);
             publishPacket(denyPayload, null);
-            showToast(`🚫 Denied access for ${cleanTag}`);
+            showToast(`🚫 Denied & blocked ${cleanTag}`);
         }
 
         function adminDenyDirect() {
@@ -6261,3 +6352,4 @@
         });
     </script>
 </body>
+</html>
