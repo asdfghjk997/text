@@ -140,6 +140,43 @@
 </head>
 <body class="h-screen w-screen flex flex-col select-none">
 
+    <!-- ==================== ACCOUNT SUSPENDED / BANNED LOCKOUT SCREEN ==================== -->
+    <div id="banned-screen" class="hidden fixed inset-0 z-[9999] bg-[#09090b] flex items-center justify-center p-4">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md space-y-5 shadow-2xl border border-rose-500/40 text-center">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-3xl shadow-lg">
+                🚫
+            </div>
+            <div class="space-y-1.5">
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/35 text-rose-300 text-[10px] font-extrabold uppercase tracking-wider">Access Restricted</span>
+                <h1 class="text-2xl font-black tracking-tight text-white">Account Suspended</h1>
+                <p class="text-xs text-zinc-400">Your access to PulseChat has been suspended by an administrator.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-black/60 border border-white/10 text-left space-y-3 text-xs">
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Account</div>
+                    <div id="banned-screen-tag" class="mono font-extrabold text-rose-300 text-sm mt-0.5">User#0000</div>
+                </div>
+                <div class="border-t border-white/10 pt-2.5">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Reason for Suspension</div>
+                    <div id="banned-screen-reason" class="font-bold text-white mt-0.5 break-words">Violation of PulseChat rules</div>
+                </div>
+                <div class="border-t border-white/10 pt-2.5 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Suspension Length</div>
+                        <div id="banned-screen-duration" class="font-extrabold text-amber-300 mt-0.5">Permanent</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Time Remaining</div>
+                        <div id="banned-screen-countdown" class="mono font-extrabold text-white mt-0.5">Permanent</div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-[11px] text-zinc-500">You cannot access chats, calls, or games while this suspension is active.</p>
+        </div>
+    </div>
+
     <!-- ==================== CHANGE 1: LOGIN SCREEN ==================== -->
     <div id="login-screen" class="fixed inset-0 z-[100] bg-[#09090b]/95 backdrop-blur-xl flex items-center justify-center p-4">
         <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md space-y-5 shadow-2xl border border-white/15">
@@ -248,10 +285,23 @@
                 <span id="notif-status-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>
             </button>
 
+
             <!-- Games & Multiplayer Arcade Button -->
             <button onclick="openModal('games-modal')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-xs font-bold flex items-center gap-1 transition" title="Play Games & Multiplayer">
                 <span>🎮</span>
                 <span class="hidden sm:inline">Games</span>
+            </button>
+
+            <!-- Credits Page Button -->
+            <button onclick="openModal('credits-modal')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-xs font-bold flex items-center gap-1 transition" title="Credits">
+                <span>⭐</span>
+                <span class="hidden md:inline">Credits</span>
+            </button>
+
+            <!-- Paid Promotion Tab Button -->
+            <button onclick="openModal('paid-promotion-modal')" class="px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/30 text-purple-200 text-xs font-bold flex items-center gap-1 transition" title="Paid Promotion">
+                <span>💎</span>
+                <span>Paid Promotion</span>
             </button>
 
             <!-- Custom Background Studio Button -->
@@ -266,8 +316,9 @@
             </button>
 
             <!-- Subtle Admin Access Trigger -->
-            <button onclick="openAdminModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-zinc-400 hover:text-white transition" title="System">
+            <button onclick="openAdminModal()" class="relative p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-zinc-400 hover:text-white transition" title="System">
                 🔒
+                <span id="admin-promo-badge" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-purple-400 animate-ping"></span>
             </button>
         </div>
     </header>
@@ -434,6 +485,27 @@
                     <span id="reply-target-text" class="text-zinc-300 ml-1">...</span>
                 </div>
                 <button onclick="clearReplyTarget()" class="text-zinc-400 hover:text-white font-bold ml-2">✕</button>
+            </div>
+
+            <!-- PENDING OWNER APPROVAL LOCK BANNER -->
+            <div id="pending-approval-banner" class="hidden px-4 py-3 bg-amber-950/85 border-t border-amber-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs shrink-0">
+                <div class="space-y-0.5">
+                    <div id="pending-approval-title" class="font-extrabold text-amber-200">🔒 Waiting for Owner Approval to Text</div>
+                    <div id="pending-approval-desc" class="text-[11px] text-zinc-200">
+                        You are automatically friends with <span class="font-bold text-white">OWNER K#5164</span>, <span class="font-bold text-white">OWNER D#7843</span>, and <span class="font-bold text-white">GCPD S.W.A.T.#7843</span>. An owner must approve you with the Admin Code before you can start texting.
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="sendRegistrationApprovalPing()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px]">
+                        📨 Ping Owners
+                    </button>
+                    <input id="inline-admin-approve-input" type="password" maxlength="20" placeholder="Admin Code"
+                        onkeydown="if(event.key==='Enter') approveSelfWithAdminCode()"
+                        class="w-24 px-2 py-1.5 rounded-xl bg-black/60 border border-white/15 mono text-[11px] text-white focus:outline-none focus:border-amber-400 select-text">
+                    <button onclick="approveSelfWithAdminCode()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/35 text-emerald-200 font-bold text-[11px]">
+                        ✅ Unlock
+                    </button>
+                </div>
             </div>
 
             <!-- MESSAGE COMPOSER BAR -->
@@ -803,9 +875,9 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL 6: SYSTEM / CHRISTMAS EVENT CONTROLS ==================== -->
-    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('admin-modal')">
-        <div class="glass-card rounded-3xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
+    <!-- ==================== MODAL 6: SYSTEM / CHRISTMAS EVENT CONTROLS & ADMIN PANEL ==================== -->
+    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this) closeModal('admin-modal')">
+        <div class="glass-card rounded-3xl p-5 w-full max-w-md space-y-3.5 shadow-2xl my-auto max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-extrabold text-white">🔒 System & Seasonal Events</h3>
                 <button onclick="closeModal('admin-modal')" class="text-zinc-400 hover:text-white font-bold">✕</button>
@@ -831,6 +903,124 @@
                 <div><strong class="text-zinc-200">Global Cloud Relay:</strong> <span id="admin-mesh-info">Active</span></div>
                 <div><strong class="text-zinc-200">NAT Traversal:</strong> <span class="text-emerald-300">STUN + TURN Global Relay Ready</span></div>
                 <div><strong class="text-zinc-200">Camera & Mic API:</strong> <span id="admin-media-info">Checking...</span></div>
+            </div>
+
+            <!-- Small-Print Admin Console (Code: 22446688) -->
+            <div class="pt-2 border-t border-white/10">
+                <div id="admin-lock-box" class="flex items-center justify-between gap-2 text-[10px] text-zinc-400">
+                    <span class="uppercase tracking-wider font-bold text-zinc-500">Admin Console</span>
+                    <div class="flex items-center gap-1.5">
+                        <input id="admin-passcode-input" type="password" maxlength="12" placeholder="Admin Code"
+                            onkeydown="if(event.key==='Enter') verifyAdminPasscode()"
+                            class="w-24 px-2 py-1 rounded-lg bg-black/60 border border-white/15 mono text-[10px] text-white focus:outline-none focus:border-indigo-400 select-text">
+                        <button onclick="verifyAdminPasscode()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-zinc-200">Unlock</button>
+                    </div>
+                </div>
+
+                <div id="admin-console-panel" class="hidden mt-2.5 p-3 rounded-2xl bg-black/55 border border-rose-500/25 space-y-2.5 text-[10px] leading-tight text-zinc-300">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+                        <span class="font-extrabold uppercase tracking-wider text-rose-300">🛡️ Admin Dashboard (Small Print)</span>
+                        <button onclick="lockAdminConsole()" class="text-[9px] text-zinc-400 hover:text-white underline">Lock</button>
+                    </div>
+
+                    <!-- User Count & Moderation Stats -->
+                    <div class="grid grid-cols-3 gap-1.5 text-center">
+                        <div class="p-1.5 rounded-lg bg-white/5 border border-white/10">
+                            <div id="admin-stat-total" class="font-black text-xs text-white">1</div>
+                            <div class="text-[9px] text-zinc-400">Total Users</div>
+                        </div>
+                        <div class="p-1.5 rounded-lg bg-amber-500/10 border border-amber-400/25">
+                            <div id="admin-stat-flagged" class="font-black text-xs text-amber-300">0</div>
+                            <div class="text-[9px] text-amber-200/80">Needs Ban</div>
+                        </div>
+                        <div class="p-1.5 rounded-lg bg-rose-500/10 border border-rose-400/25">
+                            <div id="admin-stat-banned" class="font-black text-xs text-rose-300">0</div>
+                            <div class="text-[9px] text-rose-200/80">Banned</div>
+                        </div>
+                    </div>
+
+                    <!-- Registration Approvals (Admin Code Required) -->
+                    <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-400/25 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold uppercase text-[9px] text-emerald-300">✅ Registration Approvals (<span id="admin-stat-pending">0</span> Waiting)</span>
+                        </div>
+                        <div class="flex gap-1">
+                            <input id="admin-approve-tag-input" type="text" placeholder="User#1234"
+                                onkeydown="if(event.key==='Enter') adminApproveDirect()"
+                                class="flex-1 px-2 py-1 rounded bg-black/60 border border-white/15 mono text-[10px] text-white focus:outline-none select-text">
+                            <button onclick="adminApproveDirect()" class="px-2 py-1 rounded bg-emerald-600/50 hover:bg-emerald-600/70 text-emerald-100 font-bold text-[9px]">Approve</button>
+                            <button onclick="adminDenyDirect()" class="px-2 py-1 rounded bg-rose-600/50 hover:bg-rose-600/70 text-rose-100 font-bold text-[9px]">Deny</button>
+                        </div>
+                        <div id="admin-pending-list" class="max-h-24 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Paid Promotion Requests -->
+                    <div class="p-2 rounded-xl bg-purple-500/10 border border-purple-400/25 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold uppercase text-[9px] text-purple-300">💎 Paid Promotion Requests (<span id="admin-stat-promos">0</span>)</span>
+                        </div>
+                        <div id="admin-promo-list" class="max-h-28 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Everyone's Messages Viewer -->
+                    <div class="p-2 rounded-xl bg-indigo-500/10 border border-indigo-400/25 space-y-1.5">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-bold uppercase text-[9px] text-indigo-300">💬 Everyone's Messages (<span id="admin-stat-msgs">0</span>)</span>
+                            <select id="admin-msg-filter" onchange="renderAdminDashboard()" class="px-1.5 py-0.5 rounded bg-black/60 border border-white/15 text-[9px] text-zinc-200 focus:outline-none">
+                                <option value="all">All Chats</option>
+                                <option value="global">Global Lounge</option>
+                                <option value="dm">Direct Messages</option>
+                                <option value="grp">Groups</option>
+                            </select>
+                        </div>
+                        <input id="admin-msg-search" type="text" placeholder="Search by user, room, or text..."
+                            oninput="renderAdminDashboard()"
+                            class="w-full px-2 py-1 rounded bg-black/60 border border-white/15 text-[10px] text-white focus:outline-none select-text">
+                        <div id="admin-all-messages-list" class="max-h-40 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Active Users Directory -->
+                    <div>
+                        <div class="font-bold uppercase text-[9px] text-zinc-400 mb-1">Active / Known Users</div>
+                        <div id="admin-users-list" class="max-h-20 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Needs to be Banned (Flagged Watchlist) -->
+                    <div>
+                        <div class="font-bold uppercase text-[9px] text-amber-300 mb-1">⚠️ Needs to be Banned (Watchlist)</div>
+                        <div class="flex gap-1 mb-1">
+                            <input id="admin-flag-tag-input" type="text" placeholder="User#1234"
+                                class="w-24 px-2 py-1 rounded bg-black/60 border border-white/15 mono text-[10px] text-white focus:outline-none select-text">
+                            <input id="admin-flag-reason-input" type="text" placeholder="Reason (spam, etc.)"
+                                onkeydown="if(event.key==='Enter') adminAddFlaggedUser()"
+                                class="flex-1 px-2 py-1 rounded bg-black/60 border border-white/15 text-[10px] text-white focus:outline-none select-text">
+                            <button onclick="adminAddFlaggedUser()" class="px-2 py-1 rounded bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 font-bold text-[9px]">Flag</button>
+                        </div>
+                        <div id="admin-flagged-list" class="max-h-20 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Currently Banned Users -->
+                    <div>
+                        <div class="font-bold uppercase text-[9px] text-rose-400 mb-1">🚫 Currently Banned</div>
+                        <div class="flex flex-wrap gap-1 mb-1">
+                            <input id="admin-ban-tag-input" type="text" placeholder="User#1234"
+                                class="w-24 px-2 py-1 rounded bg-black/60 border border-white/15 mono text-[10px] text-white focus:outline-none select-text">
+                            <input id="admin-ban-reason-input" type="text" placeholder="Ban reason"
+                                onkeydown="if(event.key==='Enter') adminBanDirect()"
+                                class="flex-1 min-w-[90px] px-2 py-1 rounded bg-black/60 border border-white/15 text-[10px] text-white focus:outline-none select-text">
+                            <select id="admin-ban-duration-select" class="px-1.5 py-1 rounded bg-black/60 border border-white/15 text-[10px] text-amber-200 focus:outline-none">
+                                <option value="600000">10 Mins</option>
+                                <option value="3600000">1 Hour</option>
+                                <option value="86400000">24 Hours</option>
+                                <option value="604800000">7 Days</option>
+                                <option value="2592000000">30 Days</option>
+                                <option value="0" selected>Permanent</option>
+                            </select>
+                            <button onclick="adminBanDirect()" class="px-2 py-1 rounded bg-rose-600/40 hover:bg-rose-600/60 text-rose-100 font-bold text-[9px]">Ban</button>
+                        </div>
+                        <div id="admin-banned-list" class="max-h-20 overflow-y-auto space-y-1"></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -879,6 +1069,116 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: CREDITS PAGE ==================== -->
+    <div id="credits-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('credits-modal')">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md space-y-5 shadow-2xl border border-amber-400/30 text-center relative overflow-hidden">
+            <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">Official Credits</span>
+                <button onclick="closeModal('credits-modal')" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">✕</button>
+            </div>
+
+            <div class="space-y-1.5 pt-1">
+                <div class="w-16 h-16 mx-auto rounded-2xl accent-btn p-[2px] shadow-xl">
+                    <div class="w-full h-full bg-[#09090b] rounded-[14px] flex items-center justify-center text-3xl">🏆</div>
+                </div>
+                <h3 class="text-xl font-black text-white tracking-tight pt-1">PulseChat Credits</h3>
+                <p class="text-xs text-zinc-400">Created, designed &amp; built by</p>
+            </div>
+
+            <div class="space-y-3">
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/20 via-teal-500/15 to-emerald-500/20 border border-emerald-400/35 shadow-lg">
+                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300 mb-0.5">Lead Developer &amp; Designer</div>
+                    <div class="text-lg sm:text-xl font-black text-white tracking-tight">Danner Jefferson</div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-gradient-to-r from-indigo-500/20 via-purple-500/15 to-indigo-500/20 border border-indigo-400/35 shadow-lg">
+                    <div class="text-[10px] font-extrabold uppercase tracking-widest text-indigo-300 mb-0.5">Lead Developer &amp; Owner of the OG Code</div>
+                    <div class="text-lg sm:text-xl font-black text-white tracking-tight">Koltt Akins</div>
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 text-[11px] leading-relaxed text-zinc-300 space-y-1.5">
+                <p>Hope you are enjoying PulseChat! We thank <strong class="text-white">Landon Palfroman</strong>, <strong class="text-white">Micah Kelly</strong>, and <strong class="text-white">Hunter Caudell</strong> for helping us test the site. We hope you enjoy it!</p>
+                <p class="font-bold text-amber-300">Sincerely, the PulseChat Dev Team!</p>
+            </div>
+
+            <button onclick="closeModal('credits-modal')" class="w-full py-2.5 rounded-xl accent-btn hover:opacity-95 text-white font-extrabold text-xs shadow-lg">
+                Close Credits
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: PAID PROMOTION ==================== -->
+    <div id="paid-promotion-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4" onclick="if(event.target===this) closeModal('paid-promotion-modal')">
+        <div class="glass-card rounded-3xl p-6 w-full max-w-md space-y-4 shadow-2xl border border-purple-400/30">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">💎</span>
+                    <h3 class="text-base font-extrabold text-white">Paid Promotion</h3>
+                </div>
+                <button onclick="closeModal('paid-promotion-modal')" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">✕</button>
+            </div>
+
+            <p class="text-xs text-zinc-300">Select a promotion or site service below, describe what you want, and enter a promo code to send your request to the Admin bar:</p>
+
+            <!-- Pricing Tiers -->
+            <div class="space-y-2 text-xs">
+                <label class="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 cursor-pointer transition">
+                    <div class="flex items-center gap-2.5">
+                        <input type="radio" name="promo-tier" value="Advertisement ($5/month)" checked class="accent-purple-500">
+                        <div>
+                            <div class="font-extrabold text-white">📣 Advertisement</div>
+                            <div class="text-[11px] text-zinc-400">Promote your server, channel, or link on PulseChat</div>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400/30 font-extrabold text-purple-200 shrink-0">$5 / month</span>
+                </label>
+
+                <label class="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 cursor-pointer transition">
+                    <div class="flex items-center gap-2.5">
+                        <input type="radio" name="promo-tier" value="Request Something Be Added to the Site ($2)" class="accent-purple-500">
+                        <div>
+                            <div class="font-extrabold text-white">✨ Request Something Be Added to the Site</div>
+                            <div class="text-[11px] text-zinc-400">Request a custom feature, game, or addition</div>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 font-extrabold text-emerald-200 shrink-0">$2</span>
+                </label>
+
+                <label class="flex items-center justify-between p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 cursor-pointer transition">
+                    <div class="flex items-center gap-2.5">
+                        <input type="radio" name="promo-tier" value="Help Map Out a Site ($8)" class="accent-purple-500">
+                        <div>
+                            <div class="font-extrabold text-white">🗺️ Help Map Out a Site</div>
+                            <div class="text-[11px] text-zinc-400">Get help planning and mapping out a website</div>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/30 font-extrabold text-amber-200 shrink-0">$8</span>
+                </label>
+            </div>
+
+            <!-- What They Want Input -->
+            <div>
+                <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">What Do You Want?</label>
+                <textarea id="promo-details-input" rows="2" maxlength="250" placeholder="Describe your advertisement, what you want added, or your site map idea..."
+                    class="w-full px-3 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-purple-400 select-text resize-none"></textarea>
+            </div>
+
+            <!-- Promo Code Bar -->
+            <div class="pt-1 border-t border-white/10 space-y-1.5">
+                <label class="block text-[11px] font-bold uppercase text-purple-300">Promo Code</label>
+                <div class="flex gap-2">
+                    <input id="promo-code-input" type="text" placeholder="Type promo code..."
+                        onkeydown="if(event.key==='Enter') submitPaidPromotionRequest()"
+                        class="flex-1 px-3 py-2 rounded-xl bg-black/60 border border-white/15 mono text-xs text-white focus:outline-none focus:border-purple-400 select-text">
+                    <button onclick="submitPaidPromotionRequest()" class="px-4 py-2 rounded-xl accent-btn hover:opacity-95 text-white font-extrabold text-xs shadow-lg shrink-0">
+                        Redeem &amp; Send
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== TOAST NOTIFICATION STACK ==================== -->
     <div id="toast-container" class="fixed bottom-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -909,6 +1209,14 @@
             friends: [],          // { tag, name, presence, status, bio, avatarType, avatarEmoji, avatarImage, accentColor }
             incomingRequests: [], // { tag, name }
             blockedUsers: [],     // { tag, name, blockedAt }
+            flaggedUsers: [],     // { tag, name, reason, flaggedAt }
+            promoRequests: [],    // { id, requesterTag, requesterName, tier, details, codeUsed, timestamp }
+            adminMessageArchive: [], // { id, netChannelId, senderTag, senderName, text, hasMedia, timestamp }
+            chatApproved: false,
+            chatDenied: false,
+            pendingApprovals: [], // { tag, name, requestedAt }
+            approvedUsers: [],    // [ 'User#1234' ]
+            deniedUsers: [],      // [ 'User#1234' ]
             unreadRooms: {},      // roomId -> unread count
             unreadSenders: {},    // senderTag -> unread count
             typingUsers: {},      // roomId -> { [senderTag]: { name, expiresAt } }
@@ -1007,16 +1315,142 @@
             }
         }
 
+        const AUTO_OWNER_FRIENDS = [
+            { tag: 'OWNER K#5164', name: 'OWNER K', discriminator: '5164', status: 'Owner', accentColor: '#6366f1' },
+            { tag: 'OWNER D#7843', name: 'OWNER D', discriminator: '7843', status: 'Owner', accentColor: '#8b5cf6' },
+            { tag: 'GCPD S.W.A.T.#7843', name: 'GCPD S.W.A.T.', discriminator: '7843', status: 'S.W.A.T. Command', accentColor: '#0ea5e9' }
+        ];
+
+        function isOwnerTag(tag) {
+            if (!tag) return false;
+            const norm = String(tag).trim().toLowerCase();
+            return AUTO_OWNER_FRIENDS.some(o => o.tag.toLowerCase() === norm);
+        }
+
+        function isCurrentUserApproved() {
+            if (isOwnerTag(state.me.tag)) return true;
+            return state.chatApproved === true;
+        }
+
+        function ensureAutoOwnerFriends() {
+            if (!Array.isArray(state.friends)) state.friends = [];
+            let changed = false;
+
+            AUTO_OWNER_FRIENDS.forEach(owner => {
+                if (owner.tag.toLowerCase() === String(state.me.tag || '').trim().toLowerCase()) return;
+                const exists = state.friends.some(f => String(f.tag).trim().toLowerCase() === owner.tag.toLowerCase());
+                if (!exists) {
+                    state.friends.push({
+                        tag: owner.tag,
+                        name: owner.name,
+                        presence: 'online',
+                        status: owner.status,
+                        accentColor: owner.accentColor
+                    });
+                    changed = true;
+                }
+            });
+
+            if (changed) saveState();
+        }
+
+        function updateApprovalLockUI() {
+            const approved = isCurrentUserApproved();
+            const banner = document.getElementById('pending-approval-banner');
+            const titleEl = document.getElementById('pending-approval-title');
+            const descEl = document.getElementById('pending-approval-desc');
+            const composerBar = document.getElementById('composer-bar');
+
+            if (approved) {
+                if (banner) banner.classList.add('hidden');
+                if (composerBar) {
+                    const blocked = state.activeRoomId.startsWith('dm:') && isUserBlocked(getPeerTagFromDmRoom(state.activeRoomId));
+                    if (!blocked) composerBar.classList.remove('hidden');
+                }
+            } else {
+                if (banner) {
+                    banner.classList.remove('hidden');
+                    if (state.chatDenied) {
+                        banner.className = 'px-4 py-3 bg-rose-950/90 border-t border-rose-500/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs shrink-0';
+                        if (titleEl) {
+                            titleEl.className = 'font-extrabold text-rose-200';
+                            titleEl.textContent = '🚫 Access Denied by Administrator';
+                        }
+                        if (descEl) {
+                            descEl.innerHTML = 'Your request to access PulseChat texting was denied by an administrator. You cannot send messages unless approved.';
+                        }
+                    } else {
+                        banner.className = 'px-4 py-3 bg-amber-950/85 border-t border-amber-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs shrink-0';
+                        if (titleEl) {
+                            titleEl.className = 'font-extrabold text-amber-200';
+                            titleEl.textContent = '🔒 Waiting for Owner Approval to Text';
+                        }
+                        if (descEl) {
+                            descEl.innerHTML = 'You are automatically friends with <span class="font-bold text-white">OWNER K#5164</span>, <span class="font-bold text-white">OWNER D#7843</span>, and <span class="font-bold text-white">GCPD S.W.A.T.#7843</span>. An owner must approve you with the Admin Code before you can start texting.';
+                        }
+                    }
+                }
+                if (composerBar) composerBar.classList.add('hidden');
+            }
+        }
+
+        function sendRegistrationApprovalPing() {
+            if (isCurrentUserApproved()) return;
+            ensureAutoOwnerFriends();
+            const reqPayload = {
+                type: 'registration_request',
+                tag: state.me.tag,
+                name: state.me.name,
+                requestedAt: Date.now()
+            };
+            AUTO_OWNER_FRIENDS.forEach(owner => {
+                publishPacket(reqPayload, owner.tag);
+                publishPacket({ type: 'friend_accept', targetTag: owner.tag }, owner.tag);
+            });
+            publishPacket(reqPayload, null);
+            showToast('📨 Friend & approval request sent to OWNER K#5164, OWNER D#7843, and GCPD S.W.A.T.#7843');
+        }
+
+        function approveSelfWithAdminCode() {
+            const input = document.getElementById('inline-admin-approve-input');
+            const val = (input ? input.value : '').trim();
+            if (val === ADMIN_PASSCODE) {
+                state.chatApproved = true;
+                state.chatDenied = false;
+                if (input) input.value = '';
+                saveState();
+                updateApprovalLockUI();
+                publishPacket({ type: 'user_self_approved', tag: state.me.tag }, null);
+                showToast('✅ Admin Code verified! You can now start texting.');
+            } else {
+                showToast('❌ Incorrect Admin Code');
+            }
+        }
+
         function completeLogin() {
+            if (checkAndEnforceActiveBan()) return;
             unlockIosAudioEngine();
             const oldTag = state.me.tag;
-            const rawName = (document.getElementById('login-username-input').value || '').trim().replace(/#/g, '');
+            const enteredRaw = (document.getElementById('login-username-input').value || '').trim();
+            const rawName = enteredRaw.replace(/#/g, '');
             const rawStatus = (document.getElementById('login-status-input').value || '').trim();
 
             if (rawName) {
-                state.me.name = rawName;
-                state.me.tag = `state.me.name#{state.me.discriminator}`;
+                const matchedOwner = AUTO_OWNER_FRIENDS.find(
+                    o => o.tag.toLowerCase() === enteredRaw.toLowerCase() || o.name.toLowerCase() === rawName.toLowerCase()
+                );
+                if (matchedOwner) {
+                    state.me.name = matchedOwner.name;
+                    state.me.discriminator = matchedOwner.discriminator;
+                    state.me.tag = matchedOwner.tag;
+                    state.chatApproved = true;
+                } else {
+                    state.me.name = rawName;
+                    state.me.tag = `${state.me.name}#${state.me.discriminator}`;
+                    if (typeof state.chatApproved !== 'boolean') state.chatApproved = false;
+                }
             }
+            if (checkAndEnforceActiveBan()) return;
             if (rawStatus) {
                 state.me.status = rawStatus;
             }
@@ -1025,12 +1459,18 @@
                 state.me.avatarImage = loginDraftAvatarImage;
             }
 
+            ensureAutoOwnerFriends();
             subscribePersonalSignalTopic(oldTag, state.me.tag);
             saveState();
             updateIdentityUI();
             renderSidebar();
             renderMessages();
+            updateApprovalLockUI();
             broadcastPresence('hello');
+
+            if (!isCurrentUserApproved()) {
+                sendRegistrationApprovalPing();
+            }
 
             const loginEl = document.getElementById('login-screen');
             if (loginEl) loginEl.classList.add('hidden');
@@ -1202,7 +1642,7 @@
 
         function renderAvatarInnerHtml(user) {
             if (user.avatarType === 'image' && user.avatarImage) {
-                return `<img src="user.avatarImage"alt="{escapeHtml(user.name)}" class="w-full h-full object-cover">`;
+                return `<img src="${user.avatarImage}" alt="${escapeHtml(user.name)}" class="w-full h-full object-cover">`;
             }
             if (user.avatarType === 'emoji' && user.avatarEmoji) {
                 return `<span>${escapeHtml(user.avatarEmoji)}</span>`;
@@ -1305,7 +1745,7 @@
             }
             const colors = { online: 'bg-emerald-400', idle: 'bg-amber-400', dnd: 'bg-rose-500' };
             if (dot) dot.className = `absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-zinc-950 ${colors[presenceVal] || 'bg-emerald-400'}`;
-            if (tagEl) tagEl.textContent = `nameVal#{state.me.discriminator}`;
+            if (tagEl) tagEl.textContent = `${nameVal}#${state.me.discriminator}`;
             if (nameEl) nameEl.textContent = nameVal;
             if (statusEl) statusEl.textContent = statusVal || 'Online';
             if (bioEl) bioEl.textContent = bioVal;
@@ -1343,10 +1783,10 @@
                 actionsEl.innerHTML = blocked ? `
                     <button onclick="unblockUser('${escapeHtml(user.tag)}'); closeModal('view-profile-modal')" class="col-span-2 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold">✅ Unblock User</button>
                 ` : `
-                    <button onclick="openDmRoom('escapeHtml(user.tag)','{escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">💬 Message</button>
-                    <button onclick="startDirectFaceTime('escapeHtml(user.tag)','{escapeHtml(user.name)}', true); closeModal('view-profile-modal')" class="py-2 rounded-xl accent-btn text-white font-bold">📹 FaceTime</button>
+                    <button onclick="openDmRoom('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold">💬 Message</button>
+                    <button onclick="startDirectFaceTime('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}', true); closeModal('view-profile-modal')" class="py-2 rounded-xl accent-btn text-white font-bold">📹 FaceTime</button>
                     ${isFriend ? '' : `<button onclick="sendQuickFriendReq('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold">➕ Add Friend</button>`}
-                    <button onclick="blockUser('escapeHtml(user.tag)','{escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="${isFriend ? 'col-span-2' : ''} py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 font-bold">🚫 Block</button>
+                    <button onclick="blockUser('${escapeHtml(user.tag)}', '${escapeHtml(user.name)}'); closeModal('view-profile-modal')" class="${isFriend ? 'col-span-2' : ''} py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 font-bold">🚫 Block</button>
                 `;
             }
             openModal('view-profile-modal');
@@ -1462,6 +1902,7 @@
                 if (voiceBtn) voiceBtn.classList.remove('hidden');
                 if (videoBtn) videoBtn.classList.remove('hidden');
             }
+            updateApprovalLockUI();
         }
 
         /* ============================================================================
@@ -1852,8 +2293,7 @@
         const MQTT_BROKERS = [
             { url: 'wss://broker.emqx.io:8084/mqtt', label: 'Global Cloud 1' },
             { url: 'wss://broker.hivemq.com:8884/mqtt', label: 'Global Cloud 2' },
-            { url: 'wss://mqtt.eclipseprojects.io:443/mqtt', label: 'Global Cloud 3' },
-            { url: 'wss://test.mosquitto.org:8081/mqtt', label: 'Global Cloud 4' }
+            { url: 'wss://mqtt.eclipseprojects.io:443/mqtt', label: 'Global Cloud 3' }
         ];
         const TOPIC_GLOBAL = 'pulsechat/v1/global/mesh';
         const TOPIC_SIGNAL_PREFIX = 'pulsechat/v1/signal/';
@@ -1901,8 +2341,9 @@
                     reconnectPeriod: 0
                 });
 
+                const thisClient = mqttClient;
                 brokerWatchdog = setTimeout(() => {
-                    if (!mqttClient || !mqttClient.connected) {
+                    if (mqttClient === thisClient && (!thisClient || !thisClient.connected)) {
                         brokerIndex++;
                         connectMqttBroker();
                     }
@@ -1931,12 +2372,14 @@
                 });
 
                 mqttClient.on('error', () => {
+                    if (mqttClient !== thisClient) return;
                     clearTimeout(brokerWatchdog);
                     brokerIndex++;
                     setTimeout(connectMqttBroker, 1500);
                 });
 
                 mqttClient.on('close', () => {
+                    if (mqttClient !== thisClient) return;
                     const badge = document.getElementById('relay-badge');
                     if (badge && (!mqttClient || !mqttClient.connected)) {
                         badge.textContent = '● Reconnecting Internet...';
@@ -1991,7 +2434,8 @@
                     avatarType: state.me.avatarType || 'initial',
                     avatarEmoji: state.me.avatarEmoji || '😎',
                     avatarImage: state.me.avatarImage || '',
-                    accentColor: state.me.accentColor || '#6366f1'
+                    accentColor: state.me.accentColor || '#6366f1',
+                    chatApproved: isCurrentUserApproved()
                 }
             });
         }
@@ -2011,6 +2455,132 @@
         function handleIncomingPacket(pkt) {
             if (!pkt || !pkt.type || pkt.senderTag === state.me.tag) return;
 
+            if (pkt.type === 'admin_ban' && pkt.targetTag) {
+                const targetNorm = String(pkt.targetTag).trim().toLowerCase();
+                if (targetNorm === String(state.me.tag).trim().toLowerCase()) {
+                    applyLocalAccountBan({
+                        tag: state.me.tag,
+                        reason: pkt.reason || 'Suspended by Admin',
+                        durationLabel: pkt.durationLabel || 'Permanent',
+                        expiresAt: pkt.expiresAt || null,
+                        bannedAt: pkt.bannedAt || Date.now()
+                    });
+                }
+                return;
+            }
+
+            if (pkt.type === 'admin_unban' && pkt.targetTag) {
+                const targetNorm = String(pkt.targetTag).trim().toLowerCase();
+                if (targetNorm === String(state.me.tag).trim().toLowerCase()) {
+                    clearLocalAccountBan();
+                }
+                return;
+            }
+
+            if (pkt.type === 'ban_list_sync' && Array.isArray(pkt.bans)) {
+                const myNorm = String(state.me.tag).trim().toLowerCase();
+                const match = pkt.bans.find(b => String(b.tag || '').trim().toLowerCase() === myNorm);
+                if (match && (!match.expiresAt || match.expiresAt > Date.now())) {
+                    applyLocalAccountBan({
+                        tag: state.me.tag,
+                        reason: match.reason || 'Suspended by Admin',
+                        durationLabel: match.durationLabel || 'Permanent',
+                        expiresAt: match.expiresAt || null,
+                        bannedAt: match.bannedAt || Date.now()
+                    });
+                    return;
+                }
+            }
+
+            if (pkt.type === 'registration_request' && pkt.tag) {
+                if (isOwnerTag(state.me.tag) && !isOwnerTag(pkt.tag)) {
+                    const reqTag = String(pkt.tag).trim();
+                    const reqName = pkt.name || reqTag.split('#')[0];
+                    if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
+                    if (!Array.isArray(state.approvedUsers)) state.approvedUsers = [];
+
+                    if (!state.friends.some(f => String(f.tag).toLowerCase() === reqTag.toLowerCase())) {
+                        state.friends.push({ tag: reqTag, name: reqName, presence: 'online', status: 'Pending Approval' });
+                    }
+                    if (!Array.isArray(state.deniedUsers)) state.deniedUsers = [];
+                    const alreadyApproved = state.approvedUsers.some(t => String(t).toLowerCase() === reqTag.toLowerCase());
+                    const alreadyDenied = state.deniedUsers.some(t => String(t).toLowerCase() === reqTag.toLowerCase());
+                    const alreadyPending = state.pendingApprovals.some(u => String(u.tag).toLowerCase() === reqTag.toLowerCase());
+                    if (alreadyDenied) {
+                        publishPacket({ type: 'admin_deny_user', targetTag: reqTag, deniedBy: state.me.tag }, reqTag);
+                    } else if (!alreadyApproved && !alreadyPending) {
+                        state.pendingApprovals.push({ tag: reqTag, name: reqName, requestedAt: pkt.requestedAt || Date.now() });
+                        showToast(`🆕 New registration waiting for approval: ${reqTag}`);
+                    }
+                    saveState();
+                    renderSidebar();
+                    if (adminUnlocked) renderAdminDashboard();
+                }
+                return;
+            }
+
+            if (pkt.type === 'admin_approve_user' && pkt.targetTag) {
+                if (String(pkt.targetTag).trim().toLowerCase() === String(state.me.tag).trim().toLowerCase()) {
+                    state.chatApproved = true;
+                    state.chatDenied = false;
+                    saveState();
+                    updateApprovalLockUI();
+                    showToast(`✅ Approved by ${pkt.approvedBy || 'Owner'}! You can now start texting.`);
+                }
+                return;
+            }
+
+            if (pkt.type === 'admin_deny_user' && pkt.targetTag) {
+                if (String(pkt.targetTag).trim().toLowerCase() === String(state.me.tag).trim().toLowerCase()) {
+                    state.chatApproved = false;
+                    state.chatDenied = true;
+                    saveState();
+                    updateApprovalLockUI();
+                    showToast(`🚫 Access denied by ${pkt.deniedBy || 'Administrator'}.`);
+                }
+                return;
+            }
+
+            if (pkt.type === 'denied_list_sync' && Array.isArray(pkt.denied)) {
+                const myNorm = String(state.me.tag).trim().toLowerCase();
+                if (!isOwnerTag(state.me.tag) && pkt.denied.some(t => String(t).trim().toLowerCase() === myNorm)) {
+                    state.chatApproved = false;
+                    state.chatDenied = true;
+                    saveState();
+                    updateApprovalLockUI();
+                }
+                return;
+            }
+
+            if (pkt.type === 'approved_list_sync' && Array.isArray(pkt.approved)) {
+                const myNorm = String(state.me.tag).trim().toLowerCase();
+                if (!state.chatApproved && pkt.approved.some(t => String(t).trim().toLowerCase() === myNorm)) {
+                    state.chatApproved = true;
+                    saveState();
+                    updateApprovalLockUI();
+                    showToast('✅ Your account is approved! You can now start texting.');
+                }
+                return;
+            }
+
+            if (pkt.type === 'user_self_approved' && pkt.tag && isOwnerTag(state.me.tag)) {
+                const appTag = String(pkt.tag).trim();
+                if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
+                if (!Array.isArray(state.approvedUsers)) state.approvedUsers = [];
+                state.pendingApprovals = state.pendingApprovals.filter(u => String(u.tag).toLowerCase() !== appTag.toLowerCase());
+                if (!state.approvedUsers.some(t => String(t).toLowerCase() === appTag.toLowerCase())) {
+                    state.approvedUsers.push(appTag);
+                }
+                saveState();
+                if (adminUnlocked) renderAdminDashboard();
+                return;
+            }
+
+            if (pkt.type === 'promo_request' && pkt.request) {
+                receivePromoRequestForAdmin(pkt.request);
+                return;
+            }
+
             if (isUserBlocked(pkt.senderTag)) return;
 
             if ((pkt.type === 'presence' || pkt.type === 'hello') && pkt.user) {
@@ -2025,14 +2595,45 @@
                     state.friends[fIdx] = { ...state.friends[fIdx], ...pkt.user };
                 }
                 updateOnlineDirectoryUI();
+                if (isOwnerTag(state.me.tag) && !isOwnerTag(pkt.user.tag)) {
+                    const uTag = pkt.user.tag;
+                    if (!state.friends.some(f => String(f.tag).toLowerCase() === uTag.toLowerCase())) {
+                        state.friends.push({ tag: uTag, name: pkt.user.name || uTag.split('#')[0], presence: 'online', status: pkt.user.status || 'Member' });
+                        saveState();
+                        renderSidebar();
+                    }
+                    const isDenied = Array.isArray(state.deniedUsers) && state.deniedUsers.some(t => String(t).toLowerCase() === uTag.toLowerCase());
+                    const isApproved = !isDenied && (pkt.user.chatApproved === true || (Array.isArray(state.approvedUsers) && state.approvedUsers.some(t => String(t).toLowerCase() === uTag.toLowerCase())));
+                    if (isDenied) {
+                        publishPacket({ type: 'admin_deny_user', targetTag: uTag, deniedBy: state.me.tag }, uTag);
+                    } else if (!isApproved) {
+                        if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
+                        if (!state.pendingApprovals.some(u => String(u.tag).toLowerCase() === uTag.toLowerCase())) {
+                            state.pendingApprovals.push({ tag: uTag, name: pkt.user.name || uTag.split('#')[0], requestedAt: Date.now() });
+                            saveState();
+                            if (adminUnlocked) renderAdminDashboard();
+                        }
+                    } else if (Array.isArray(state.approvedUsers) && state.approvedUsers.length > 0) {
+                        publishPacket({ type: 'approved_list_sync', approved: state.approvedUsers }, uTag);
+                    }
+                } else if (isOwnerTag(pkt.user.tag) && !isCurrentUserApproved() && pkt.type === 'hello') {
+                    sendRegistrationApprovalPing();
+                }
+
                 if (pkt.type === 'hello' || isNew) {
                     broadcastPresence('presence');
+                    const activeAdminBans = state.blockedUsers.filter(b => b.isAdminBan && (!b.expiresAt || b.expiresAt > Date.now()));
+                    if (activeAdminBans.length > 0) {
+                        publishPacket({ type: 'ban_list_sync', bans: activeAdminBans }, pkt.user.tag);
+                    }
                 }
             } else if (pkt.type === 'chat_msg' && pkt.message) {
                 const msg = pkt.message;
+                const rawNetChan = pkt.netChannelId || msg.netChannelId || 'global';
+                archiveMessageForAdmin(msg, rawNetChan);
                 if (isUserBlocked(msg.senderTag)) return;
 
-                const netChan = pkt.netChannelId || msg.netChannelId || 'global';
+                const netChan = rawNetChan;
                 if (netChan.startsWith('dm:') && !netChan.includes(state.me.tag)) return;
 
                 const localRoomId = resolveLocalRoomId(netChan, msg);
@@ -2126,6 +2727,8 @@
                     });
                 }
             } else if (pkt.type === 'game_sync' && pkt.state) {
+                const netChan = pkt.netChannelId || 'global';
+                if (netChan.startsWith('dm:') && !netChan.includes(state.me.tag)) return;
                 mpGameState = pkt.state;
                 if (currentLaunchedGame && currentLaunchedGame.builtin === 'ttt') renderMultiplayerTTT();
                 if (currentLaunchedGame && currentLaunchedGame.builtin === 'c4') renderMultiplayerC4();
@@ -2456,7 +3059,7 @@
 
         function showIncomingCallBanner(callerName, withVideo, callerTag = null) {
             const bar = document.getElementById('incoming-call-bar');
-            document.getElementById('incoming-call-title').textContent = `callerNameiscalling({withVideo ? 'FaceTime Video' : 'Voice Call'})`;
+            document.getElementById('incoming-call-title').textContent = `${callerName} is calling (${withVideo ? 'FaceTime Video' : 'Voice Call'})`;
             document.getElementById('incoming-call-sub').textContent = withVideo ? '📹 Tap Accept to join with your camera & mic' : '📞 Tap Accept to join voice call';
             bar.classList.remove('hidden');
             startRingtone();
@@ -2686,7 +3289,7 @@
             }
             if (label) {
                 const count = 1 + Object.keys(callState.remoteStreams).length;
-                label.textContent = `FaceTime Live • callState.camEnabled?'VideoCameraOn':'VoiceOnly'({count} connected)`;
+                label.textContent = `FaceTime Live • ${callState.camEnabled ? 'Video Camera On' : 'Voice Only'} (${count} connected)`;
             }
         }
 
@@ -2780,6 +3383,7 @@
             };
             if (!state.messages[state.activeRoomId]) state.messages[state.activeRoomId] = [];
             state.messages[state.activeRoomId].push(msg);
+            archiveMessageForAdmin(msg, netChannelId);
             saveState();
             renderMessages();
             publishPacket({ type: 'chat_msg', netChannelId, message: msg });
@@ -2866,7 +3470,7 @@
                         const item = document.createElement('div');
                         item.className = `w-full p-2 rounded-xl flex items-center justify-between gap-2 transition ${active ? 'bg-indigo-500/25 border border-indigo-400/35 text-white' : hasUnread ? 'bg-rose-500/10 border border-rose-500/30 text-white' : 'hover:bg-white/5 text-zinc-300'}`;
                         item.innerHTML = `
-                            <button onclick="openDmRoom('escapeHtml(pTag)','{escapeHtml(profile.name)}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                            <button onclick="openDmRoom('${escapeHtml(pTag)}', '${escapeHtml(profile.name)}')" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
                                 <div class="relative w-8 h-8 shrink-0">
                                     <div class="w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs text-white overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
                                         ${renderAvatarInnerHtml(profile)}
@@ -2881,7 +3485,7 @@
                                     <div class="text-[10px] text-zinc-400 truncate">${escapeHtml(profile.status || pTag)}</div>
                                 </div>
                             </button>
-                            <button onclick="startDirectFaceTime('escapeHtml(pTag)','{escapeHtml(profile.name)}', true)" class="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-xs shrink-0" title="FaceTime Video Call">📹</button>
+                            <button onclick="startDirectFaceTime('${escapeHtml(pTag)}', '${escapeHtml(profile.name)}', true)" class="p-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-200 text-xs shrink-0" title="FaceTime Video Call">📹</button>
                         `;
                         list.appendChild(item);
                     });
@@ -2924,7 +3528,7 @@
                         const row = document.createElement('div');
                         row.className = 'p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
                         row.innerHTML = `
-                            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('escapeHtml(f.tag)','{escapeHtml(profile.name)}')">
+                            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')">
                                 <div class="relative w-7 h-7 shrink-0">
                                     <div class="w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
                                         ${renderAvatarInnerHtml(profile)}
@@ -2939,9 +3543,9 @@
                                 </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                <button onclick="openDmRoom('escapeHtml(f.tag)','{escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]">Text</button>
-                                <button onclick="startDirectFaceTime('escapeHtml(f.tag)','{escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]">📹</button>
-                                <button onclick="blockUser('escapeHtml(f.tag)','{escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
+                                <button onclick="openDmRoom('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]">Text</button>
+                                <button onclick="startDirectFaceTime('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]">📹</button>
+                                <button onclick="blockUser('${escapeHtml(f.tag)}', '${escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
                             </div>
                         `;
                         list.appendChild(row);
@@ -2979,7 +3583,7 @@
                     const row = document.createElement('div');
                     row.className = 'p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
                     row.innerHTML = `
-                        <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('escapeHtml(u.tag)','{escapeHtml(profile.name)}')">
+                        <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openUserProfileModal('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')">
                             <div class="relative w-7 h-7 shrink-0">
                                 <div class="w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] text-white overflow-hidden" style="background:${profile.accentColor || '#6366f1'};">
                                     ${renderAvatarInnerHtml(profile)}
@@ -2996,10 +3600,10 @@
                         </div>
                         ${u.isMe ? '' : `
                             <div class="flex items-center gap-1 shrink-0">
-                                <button onclick="openDmRoom('escapeHtml(u.tag)','{escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]" title="Direct Message">💬</button>
-                                <button onclick="startDirectFaceTime('escapeHtml(u.tag)','{escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]" title="FaceTime Video Call">📹</button>
-                                <button onclick="sendQuickFriendReq('escapeHtml(u.tag)','{escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-[10px]" title="Add Friend">+</button>
-                                <button onclick="blockUser('escapeHtml(u.tag)','{escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
+                                <button onclick="openDmRoom('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px]" title="Direct Message">💬</button>
+                                <button onclick="startDirectFaceTime('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}', true)" class="px-2 py-1 rounded-lg accent-btn text-white font-bold text-[10px]" title="FaceTime Video Call">📹</button>
+                                <button onclick="sendQuickFriendReq('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 font-bold text-[10px]" title="Add Friend">+</button>
+                                <button onclick="blockUser('${escapeHtml(u.tag)}', '${escapeHtml(profile.name)}')" class="px-1.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-[10px]" title="Block User">🚫</button>
                             </div>
                         `}
                     `;
@@ -3206,6 +3810,11 @@
         let activeGifCategory = 'trending';
 
         function sendMessage(customPayload = {}) {
+            if (!isCurrentUserApproved()) {
+                updateApprovalLockUI();
+                showToast('🔒 An owner must approve you with the Admin Code before you can start texting.');
+                return;
+            }
             unlockIosAudioEngine();
             if (state.activeRoomId.startsWith('dm:')) {
                 const peerTag = getPeerTagFromDmRoom(state.activeRoomId);
@@ -3240,6 +3849,10 @@
 
             const directPeer = state.activeRoomId.startsWith('dm:') ? getPeerTagFromDmRoom(state.activeRoomId) : null;
             publishPacket({ type: 'chat_msg', netChannelId, message: msg }, directPeer);
+            if (directPeer) {
+                // Also relay on global mesh topic (filtered strictly by netChannelId) so long-distance DMs never drop if personal topic is still subscribing
+                publishPacket({ type: 'chat_msg', netChannelId, message: msg }, null);
+            }
 
             if (customPayload.text === undefined) input.value = '';
             clearReplyTarget();
@@ -3260,11 +3873,11 @@
                 const timeStr = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 let mediaHtml = '';
                 if (m.imageUrl) {
-                    mediaHtml += `<img src="escapeHtml(m.imageUrl)"onclick="openMediaPreview('{escapeHtml(m.imageUrl)}', '${escapeHtml(senderProfile.name)}')" class="mt-1.5 rounded-xl max-h-60 max-w-full object-contain cursor-pointer border border-white/10">`;
+                    mediaHtml += `<img src="${escapeHtml(m.imageUrl)}" onclick="openMediaPreview('${escapeHtml(m.imageUrl)}', '${escapeHtml(senderProfile.name)}')" class="mt-1.5 rounded-xl max-h-60 max-w-full object-contain cursor-pointer border border-white/10">`;
                 }
                 if (m.fileData) {
                     mediaHtml += `
-                        <a href="m.fileData.url"download="{escapeHtml(m.fileData.name)}" class="mt-1.5 p-2.5 rounded-xl bg-black/40 border border-white/15 flex items-center gap-2 text-xs text-indigo-300 hover:bg-black/60">
+                        <a href="${m.fileData.url}" download="${escapeHtml(m.fileData.name)}" class="mt-1.5 p-2.5 rounded-xl bg-black/40 border border-white/15 flex items-center gap-2 text-xs text-indigo-300 hover:bg-black/60">
                             <span>📄</span>
                             <span class="truncate font-semibold">${escapeHtml(m.fileData.name)}</span>
                             <span class="text-[10px] text-zinc-400">⬇</span>
@@ -3277,7 +3890,7 @@
                     : '';
 
                 const avatarBtn = isMine ? '' : `
-                    <button type="button" onclick="openUserProfileModal('escapeHtml(m.senderTag)','{escapeHtml(senderProfile.name)}')" class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 overflow-hidden shadow mb-0.5 hover:scale-105 transition" style="background:${senderProfile.accentColor || '#6366f1'};" title="View ${escapeHtml(senderProfile.name)}'s Profile">
+                    <button type="button" onclick="openUserProfileModal('${escapeHtml(m.senderTag)}', '${escapeHtml(senderProfile.name)}')" class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 overflow-hidden shadow mb-0.5 hover:scale-105 transition" style="background:${senderProfile.accentColor || '#6366f1'};" title="View ${escapeHtml(senderProfile.name)}'s Profile">
                         ${renderAvatarInnerHtml(senderProfile)}
                     </button>
                 `;
@@ -3288,9 +3901,9 @@
                     ${avatarBtn}
                     <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'} max-w-[82%] sm:max-w-[70%]">
                         <div class="flex items-center gap-2 mb-0.5 px-1">
-                            <button type="button" onclick="openUserProfileModal('escapeHtml(m.senderTag)','{escapeHtml(senderProfile.name)}')" class="text-[11px] font-bold hover:underline isMine?'text-indigo-300':'text-zinc-300'">{escapeHtml(senderProfile.name)}</button>
+                            <button type="button" onclick="openUserProfileModal('${escapeHtml(m.senderTag)}', '${escapeHtml(senderProfile.name)}')" class="text-[11px] font-bold hover:underline ${isMine ? 'text-indigo-300' : 'text-zinc-300'}">${escapeHtml(senderProfile.name)}</button>
                             <span class="text-[10px] text-zinc-500">${timeStr}</span>
-                            <button onclick="setReplyTarget('escapeHtml(senderProfile.name)','{escapeHtml((m.text || 'Media').slice(0, 40))}')" class="text-[10px] text-zinc-500 hover:text-white">↩</button>
+                            <button onclick="setReplyTarget('${escapeHtml(senderProfile.name)}', '${escapeHtml((m.text || 'Media').slice(0, 40))}')" class="text-[10px] text-zinc-500 hover:text-white">↩</button>
                         </div>
                         <div ${bubbleStyle} class="w-full px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm break-words shadow ${isMine ? 'text-white' : 'glass-surface text-zinc-100'}">
                             ${replyHtml}
@@ -3476,7 +4089,7 @@
                 };
                 btn.className = 'rounded-xl overflow-hidden bg-black/50 border border-white/10 hover:border-indigo-400 transition group relative aspect-video';
                 btn.innerHTML = `
-                    <img src="item.url"alt="{escapeHtml(item.title)}" class="w-full h-full object-cover">
+                    <img src="${item.url}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover">
                     <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-bold text-white">${escapeHtml(item.title)}</span>
                 `;
                 grid.appendChild(btn);
@@ -3529,7 +4142,7 @@
 
             if (nameVal) {
                 state.me.name = nameVal;
-                state.me.tag = `state.me.name#{state.me.discriminator}`;
+                state.me.tag = `${state.me.name}#${state.me.discriminator}`;
             }
             state.me.presence = presenceVal;
             state.me.status = statusVal || 'Online';
@@ -3707,51 +4320,12 @@
         ============================================================================ */
         const GAMES_CATALOG = [
             {
-                id: 'ww3',
-                title: 'WW3',
-                category: 'action',
-                multiplayer: true,
-                badge: '⚔️ Action / Multiplayer',
-                desc: 'Modern warfare action combat.',
-                // PASTE YOUR WW3 URL BELOW:
-                url: 'gcpdswat.github.io/WW3/'
-            },
-            {
-                id: 'boat-sim',
-                title: 'Boat Simulator',
-                category: 'action',
-                multiplayer: false,
-                badge: '🚤 Simulator',
-                desc: 'Drive, steer, and explore open waters.',
-                // PASTE YOUR BOAT SIMULATOR URL BELOW:
-                url: 'https://gcpdswat.github.io/maritime-game/'
-            },
-            {
-                id: 'ngon',
-                title: 'n-gon',
-                category: 'action',
-                multiplayer: false,
-                badge: '🔷 Physics Shooter',
-                desc: '2D physics roguelite shooter.',
-                // PASTE YOUR N-GON URL BELOW (default official link included):
-                url: 'https://landgreen.github.io/n-gon/'
-            },
-            {
-                id: 'minecraft',
-                title: 'Minecraft Classic',
-                category: 'classic',
-                multiplayer: true,
-                badge: '⛏️ Sandbox Multiplayer',
-                desc: 'Build blocks with friends in your browser.',
-                url: 'https://qiniu.keepwork.com/cqdjh/Rhjxxrcraft_1.8.8.html?e=4950684581&token=LYZsjH0681n9sWZqCM4E2KmU6DsJOE7CAM4O3eJq:BElOF9DjwDviPRa_xccyZ4Mio74='
-            },
-            {
                 id: 'pool',
-                title: '8-Ball Pool (2-Player)',
+                title: '8-Ball Pool Pro (2-Player)',
                 category: 'classic',
                 multiplayer: true,
-                badge: '🎱 2P Pass & Play / Online',
-                desc: 'Built-in interactive 8-Ball Pool table.',
+                badge: '🎱 Upgraded Deluxe Pool Table',
+                desc: 'Mahogany rails, cue stick aim line, power shots, full 15-ball rack & 2-player scoring!',
                 builtin: 'pool'
             },
             {
@@ -3771,6 +4345,152 @@
                 badge: '🔴🟡 Live Chat Sync',
                 desc: 'Drop discs in real-time with friends in chat.',
                 builtin: 'c4'
+            },
+            {
+                id: 'snake',
+                title: 'Neon Snake Arcade',
+                category: 'classic',
+                multiplayer: false,
+                badge: '🐍 Built-In Arcade',
+                desc: 'Classic glowing neon snake with live score tracking.',
+                builtin: 'snake'
+            },
+            {
+                id: 'pong',
+                title: 'Cyber Pong (1P / 2P)',
+                category: 'multiplayer',
+                multiplayer: true,
+                badge: '🏓 Built-In VS CPU',
+                desc: 'Fast-paced retro paddle showdown right inside PulseChat.',
+                builtin: 'pong'
+            },
+            {
+                id: 'flappy',
+                title: 'Pulse Flappy Dash',
+                category: 'action',
+                multiplayer: false,
+                badge: '🐦 Built-In Reflex Game',
+                desc: 'Click to fly through glowing neon pipes.',
+                builtin: 'flappy'
+            },
+            {
+                id: '2048',
+                title: '2048 Number Merge',
+                category: 'classic',
+                multiplayer: false,
+                badge: '🔢 Built-In Puzzle',
+                desc: 'Slide and combine tiles to reach the 2048 tile.',
+                builtin: '2048'
+            },
+            {
+                id: 'memory',
+                title: 'Emoji Memory Match',
+                category: 'classic',
+                multiplayer: false,
+                badge: '🧠 Built-In Brain Game',
+                desc: 'Flip cards and match all pairs in the fewest moves.',
+                builtin: 'memory'
+            },
+            {
+                id: 'rps',
+                title: 'Rock Paper Scissors Blitz',
+                category: 'multiplayer',
+                multiplayer: true,
+                badge: '✊✋✌️ Built-In Quick Match',
+                desc: 'Quick showdown with live win/loss counter.',
+                builtin: 'rps'
+            },
+            {
+                id: 'tetris',
+                title: 'Classic Block Stacker',
+                category: 'classic',
+                multiplayer: false,
+                badge: '🧱 Built-In Arcade',
+                desc: 'Clear lines and rack up points in falling-blocks.',
+                builtin: 'tetris'
+            },
+            {
+                id: 'breakout',
+                title: 'Neon Brick Breaker',
+                category: 'action',
+                multiplayer: false,
+                badge: '🧱 Built-In Arcade',
+                desc: 'Smash glowing bricks with a high-speed energy ball.',
+                builtin: 'breakout'
+            },
+            {
+                id: 'ngon',
+                title: 'n-gon',
+                category: 'action',
+                multiplayer: false,
+                badge: '🔷 Physics Shooter',
+                desc: '2D physics roguelite shooter.',
+                url: 'https://landgreen.github.io/n-gon/'
+            },
+            {
+                id: 'minecraft',
+                title: 'Minecraft Classic',
+                category: 'classic',
+                multiplayer: true,
+                badge: '⛏️ Sandbox Multiplayer',
+                desc: 'Build blocks with friends in your browser.',
+                url: 'https://sems.neocities.org/gamesource/mc/'
+            },
+            {
+                id: 'hexgl',
+                title: 'HexGL Futuristic Racing',
+                category: 'action',
+                multiplayer: false,
+                badge: '🏎️ 3D WebGL Racer',
+                desc: 'High-speed futuristic anti-gravity ship racing.',
+                url: 'https://hexgl.bkcore.com/play/'
+            },
+            {
+                id: 'krunker',
+                title: 'Krunker.io FPS',
+                category: 'multiplayer',
+                multiplayer: true,
+                badge: '🔫 Multiplayer FPS',
+                desc: 'Fast-paced browser multiplayer first-person shooter.',
+                url: 'https://krunker.io/'
+            },
+            {
+                id: 'slither',
+                title: 'Slither.io Arena',
+                category: 'multiplayer',
+                multiplayer: true,
+                badge: '🐍 Massive Multiplayer',
+                desc: 'Grow your glowing snake and outmaneuver online players.',
+                url: 'https://slither.io/'
+            },
+            {
+                id: 'chess',
+                title: 'Chess',
+                category: 'multiplayer',
+                multiplayer: true,
+                badge: '♟️ Strategy Multiplayer',
+                desc: 'Play instant online chess matches in your browser.',
+                url: 'chess.com/home/'
+            },
+            {
+                id: 'ww3',
+                title: 'WW3',
+                category: 'action',
+                multiplayer: true,
+                badge: '⚔️ Action / Multiplayer',
+                desc: 'Modern warfare action combat.',
+                // PASTE YOUR WW3 URL BELOW:
+                url: 'https://gcpdswat.github.io/WW3/'
+            },
+            {
+                id: 'boat-sim',
+                title: 'Boat Simulator',
+                category: 'action',
+                multiplayer: false,
+                badge: '🚤 Simulator',
+                desc: 'Drive, steer, and explore open waters.',
+                // PASTE YOUR BOAT SIMULATOR URL BELOW:
+                url: 'https://gcpdswat.github.io/maritime-game/'
             }
         ];
 
@@ -3857,6 +4577,14 @@
                 if (game.builtin === 'ttt') renderMultiplayerTTT();
                 else if (game.builtin === 'c4') renderMultiplayerC4();
                 else if (game.builtin === 'pool') renderBuiltInPool();
+                else if (game.builtin === 'snake') renderBuiltInSnake();
+                else if (game.builtin === 'pong') renderBuiltInPong();
+                else if (game.builtin === 'flappy') renderBuiltInFlappy();
+                else if (game.builtin === '2048') renderBuiltIn2048();
+                else if (game.builtin === 'memory') renderBuiltInMemory();
+                else if (game.builtin === 'rps') renderBuiltInRPS();
+                else if (game.builtin === 'tetris') renderBuiltInTetris();
+                else if (game.builtin === 'breakout') renderBuiltInBreakout();
             } else {
                 arena.classList.add('hidden');
                 extLink.classList.remove('hidden');
@@ -3880,7 +4608,7 @@
                 <div class="text-sm font-extrabold text-white">Live Multiplayer Tic-Tac-Toe • Turn: <span class="text-indigo-300">${win ? 'Winner: ' + win : mpGameState.tttTurn}</span></div>
                 <div class="grid grid-cols-3 gap-2">
                     ${mpGameState.tttBoard.map((cell, idx) => `
-                        <button onclick="playTttMove(${idx})" class="w-20 h-20 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-2xl font-black cell==='X'?'text-indigo-300':'text-rose-400'">{cell}</button>
+                        <button onclick="playTttMove(${idx})" class="w-20 h-20 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-2xl font-black ${cell === 'X' ? 'text-indigo-300' : 'text-rose-400'}">${cell}</button>
                     `).join('')}
                 </div>
                 <button onclick="resetMpGame('ttt')" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">Reset Board</button>
@@ -3892,7 +4620,7 @@
             mpGameState.tttBoard[idx] = mpGameState.tttTurn;
             mpGameState.tttTurn = mpGameState.tttTurn === 'X' ? 'O' : 'X';
             renderMultiplayerTTT();
-            publishPacket({ type: 'game_sync', game: 'ttt', state: mpGameState });
+            publishPacket({ type: 'game_sync', netChannelId: getNetworkChannelId(state.activeRoomId), game: 'ttt', state: mpGameState });
         }
 
         function checkTttWinner(b) {
@@ -3922,7 +4650,7 @@
                     mpGameState.c4Board[idx] = mpGameState.c4Turn;
                     mpGameState.c4Turn = mpGameState.c4Turn === 'R' ? 'Y' : 'R';
                     renderMultiplayerC4();
-                    publishPacket({ type: 'game_sync', game: 'c4', state: mpGameState });
+                    publishPacket({ type: 'game_sync', netChannelId: getNetworkChannelId(state.activeRoomId), game: 'c4', state: mpGameState });
                     return;
                 }
             }
@@ -3931,54 +4659,801 @@
         function resetMpGame(kind) {
             if (kind === 'ttt') { mpGameState.tttBoard = Array(9).fill(''); mpGameState.tttTurn = 'X'; renderMultiplayerTTT(); }
             if (kind === 'c4') { mpGameState.c4Board = Array(42).fill(''); mpGameState.c4Turn = 'R'; renderMultiplayerC4(); }
-            publishPacket({ type: 'game_sync', game: kind, state: mpGameState });
+            publishPacket({ type: 'game_sync', netChannelId: getNetworkChannelId(state.activeRoomId), game: kind, state: mpGameState });
         }
 
-        /* --- Built-in 8-Ball Pool Mini-Table --- */
+        /* --- Upgraded Deluxe 8-Ball Pool Table --- */
         function renderBuiltInPool() {
             const arena = document.getElementById('builtin-mp-arena');
             arena.innerHTML = `
-                <div class="text-xs font-bold text-emerald-300">🎱 Click anywhere on the pool table to aim & shoot the cue ball!</div>
-                <canvas id="pool-canvas" width="520" height="270" class="rounded-2xl border-4 border-amber-800 bg-emerald-800 max-w-full cursor-crosshair shadow-xl"></canvas>
+                <div class="w-full max-w-[640px] flex items-center justify-between gap-2 text-xs px-1">
+                    <div class="flex items-center gap-3">
+                        <span id="pool-turn-badge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-extrabold">🎱 Player 1's Turn</span>
+                        <span id="pool-score-label" class="font-bold text-zinc-300">P1: 0 • P2: 0</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="pool-status-msg" class="text-[11px] text-amber-300 font-semibold hidden sm:inline">Aim with mouse &amp; click to shoot!</span>
+                        <button onclick="renderBuiltInPool()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">🔄 Re-Rack</button>
+                    </div>
+                </div>
+                <canvas id="pool-canvas" width="640" height="340" class="rounded-2xl max-w-full cursor-crosshair shadow-2xl border border-amber-500/40"></canvas>
             `;
             const canvas = document.getElementById('pool-canvas');
             const ctx = canvas.getContext('2d');
-            const balls = [
-                { x: 130, y: 135, vx: 0, vy: 0, color: '#ffffff' },
-                { x: 350, y: 135, vx: 0, vy: 0, color: '#facc15' },
-                { x: 370, y: 123, vx: 0, vy: 0, color: '#ef4444' },
-                { x: 370, y: 147, vx: 0, vy: 0, color: '#3b82f6' },
-                { x: 390, y: 135, vx: 0, vy: 0, color: '#111827' }
+            const RAIL = 26;
+            const BALL_R = 10.5;
+            const POCKET_R = 16;
+
+            let mouseX = 320, mouseY = 170;
+            let currentPlayer = 1;
+            let scores = { 1: 0, 2: 0 };
+            let wasMoving = false;
+            let pocketedThisTurn = false;
+
+            const pockets = [
+                { x: RAIL + 2, y: RAIL + 2 },
+                { x: canvas.width / 2, y: RAIL - 2 },
+                { x: canvas.width - RAIL - 2, y: RAIL + 2 },
+                { x: RAIL + 2, y: canvas.height - RAIL - 2 },
+                { x: canvas.width / 2, y: canvas.height - RAIL + 2 },
+                { x: canvas.width - RAIL - 2, y: canvas.height - RAIL - 2 }
             ];
+
+            function buildRack() {
+                const list = [
+                    { num: 0, x: 165, y: canvas.height / 2, vx: 0, vy: 0, color: '#f8fafc', stripe: false, pocketed: false }
+                ];
+                const rackSpecs = [
+                    { num: 1, color: '#eab308', stripe: false },
+                    { num: 9, color: '#eab308', stripe: true },
+                    { num: 2, color: '#2563eb', stripe: false },
+                    { num: 10, color: '#2563eb', stripe: true },
+                    { num: 8, color: '#111827', stripe: false },
+                    { num: 3, color: '#dc2626', stripe: false },
+                    { num: 11, color: '#dc2626', stripe: true },
+                    { num: 4, color: '#7c3aed', stripe: false },
+                    { num: 12, color: '#7c3aed', stripe: true },
+                    { num: 5, color: '#ea580c', stripe: false },
+                    { num: 13, color: '#ea580c', stripe: true },
+                    { num: 6, color: '#16a34a', stripe: false },
+                    { num: 14, color: '#16a34a', stripe: true },
+                    { num: 7, color: '#991b1b', stripe: false },
+                    { num: 15, color: '#991b1b', stripe: true }
+                ];
+                const startX = 435;
+                const startY = canvas.height / 2;
+                const dx = BALL_R * 1.82;
+                const dy = BALL_R * 1.06;
+                let idx = 0;
+                for (let col = 0; col < 5; col++) {
+                    for (let row = 0; row <= col; row++) {
+                        if (idx >= rackSpecs.length) break;
+                        const spec = rackSpecs[idx++];
+                        list.push({
+                            num: spec.num,
+                            x: startX + col * dx,
+                            y: startY + (row - col / 2) * (dy * 2),
+                            vx: 0,
+                            vy: 0,
+                            color: spec.color,
+                            stripe: spec.stripe,
+                            pocketed: false
+                        });
+                    }
+                }
+                return list;
+            }
+
+            let balls = buildRack();
+
+            function anyBallMoving() {
+                return balls.some(b => !b.pocketed && (Math.abs(b.vx) > 0.05 || Math.abs(b.vy) > 0.05));
+            }
+
+            function updatePoolHud(msg) {
+                const turnEl = document.getElementById('pool-turn-badge');
+                const scoreEl = document.getElementById('pool-score-label');
+                const msgEl = document.getElementById('pool-status-msg');
+                if (turnEl) {
+                    turnEl.textContent = `🎱 Player ${currentPlayer}'s Turn`;
+                    turnEl.className = currentPlayer === 1
+                        ? 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 font-extrabold'
+                        : 'px-2.5 py-1 rounded-lg bg-indigo-500/25 border border-indigo-400/35 text-indigo-200 font-extrabold';
+                }
+                if (scoreEl) scoreEl.textContent = `P1: ${scores[1]} • P2: ${scores[2]}`;
+                if (msgEl && msg) msgEl.textContent = msg;
+            }
+
+            canvas.onmousemove = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+                mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+            };
+
             canvas.onclick = (e) => {
+                if (anyBallMoving()) return;
                 const rect = canvas.getBoundingClientRect();
                 const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
                 const my = (e.clientY - rect.top) * (canvas.height / rect.height);
-                const dx = mx - balls[0].x, dy = my - balls[0].y;
+                const cue = balls[0];
+                const dx = mx - cue.x;
+                const dy = my - cue.y;
                 const dist = Math.hypot(dx, dy) || 1;
-                balls[0].vx = (dx / dist) * 9;
-                balls[0].vy = (dy / dist) * 9;
+                const power = Math.min(14.5, Math.max(4.5, dist / 16));
+                cue.vx = (dx / dist) * power;
+                cue.vy = (dy / dist) * power;
+                wasMoving = true;
+                pocketedThisTurn = false;
+                updatePoolHud('Shot taken...');
             };
+
+            function drawTable() {
+                // Mahogany outer wooden frame
+                const woodGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                woodGrad.addColorStop(0, '#5c2d16');
+                woodGrad.addColorStop(0.5, '#7c3f1d');
+                woodGrad.addColorStop(1, '#451a08');
+                ctx.fillStyle = woodGrad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Brass corner & side trim plates
+                ctx.fillStyle = '#d97706';
+                [[0,0],[canvas.width-28,0],[0,canvas.height-28],[canvas.width-28,canvas.height-28]].forEach(([bx,by]) => {
+                    ctx.fillRect(bx, by, 28, 28);
+                });
+                ctx.fillRect(canvas.width / 2 - 18, 0, 36, 10);
+                ctx.fillRect(canvas.width / 2 - 18, canvas.height - 10, 36, 10);
+
+                // Diamond rail sights
+                ctx.fillStyle = '#fde68a';
+                [0.25, 0.375, 0.625, 0.75].forEach(frac => {
+                    const sx = canvas.width * frac;
+                    ctx.beginPath(); ctx.arc(sx, RAIL / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(sx, canvas.height - RAIL / 2, 2.5, 0, Math.PI * 2); ctx.fill();
+                });
+
+                // Rich tournament emerald felt with radial spotlight
+                const feltGrad = ctx.createRadialGradient(
+                    canvas.width / 2, canvas.height / 2, 30,
+                    canvas.width / 2, canvas.height / 2, canvas.width * 0.6
+                );
+                feltGrad.addColorStop(0, '#15803d');
+                feltGrad.addColorStop(0.65, '#166534');
+                feltGrad.addColorStop(1, '#052e16');
+                ctx.fillStyle = feltGrad;
+                ctx.fillRect(RAIL, RAIL, canvas.width - RAIL * 2, canvas.height - RAIL * 2);
+
+                // Cushion inner shadow border
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(RAIL + 2, RAIL + 2, canvas.width - RAIL * 2 - 4, canvas.height - RAIL * 2 - 4);
+
+                // Head string baulk line & foot spot
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(165, RAIL + 6);
+                ctx.lineTo(165, canvas.height - RAIL - 6);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+                ctx.beginPath();
+                ctx.arc(435, canvas.height / 2, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 6 Leather Pockets
+                pockets.forEach(p => {
+                    ctx.fillStyle = '#1f2937';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, POCKET_R + 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#030712';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, POCKET_R, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            function drawBall(b) {
+                if (b.pocketed) return;
+                // Drop shadow on felt
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+                ctx.beginPath();
+                ctx.arc(b.x + 2.5, b.y + 3, BALL_R, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Base sphere
+                ctx.fillStyle = b.stripe ? '#f8fafc' : b.color;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Colored stripe band if striped ball
+                if (b.stripe) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+                    ctx.clip();
+                    ctx.fillStyle = b.color;
+                    ctx.fillRect(b.x - BALL_R, b.y - BALL_R * 0.52, BALL_R * 2, BALL_R * 1.04);
+                    ctx.restore();
+                }
+
+                // Number circle & number (for numbered balls)
+                if (b.num > 0) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, 4.6, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#09090b';
+                    ctx.font = 'bold 6.5px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(b.num), b.x, b.y + 0.4);
+                }
+
+                // Specular glossy highlight
+                const gloss = ctx.createRadialGradient(b.x - 3.5, b.y - 3.5, 0.5, b.x, b.y, BALL_R);
+                gloss.addColorStop(0, 'rgba(255,255,255,0.75)');
+                gloss.addColorStop(0.35, 'rgba(255,255,255,0.12)');
+                gloss.addColorStop(1, 'rgba(0,0,0,0.28)');
+                ctx.fillStyle = gloss;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            function drawAimingGuideAndCue() {
+                if (anyBallMoving() || balls[0].pocketed) return;
+                const cue = balls[0];
+                const dx = mouseX - cue.x;
+                const dy = mouseY - cue.y;
+                const dist = Math.hypot(dx, dy) || 1;
+                const ux = dx / dist;
+                const uy = dy / dist;
+                const powerRatio = Math.min(1, Math.max(0.15, dist / 220));
+
+                // Dashed aim trajectory line
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(cue.x + ux * (BALL_R + 3), cue.y + uy * (BALL_R + 3));
+                ctx.lineTo(cue.x + ux * 175, cue.y + uy * 175);
+                ctx.stroke();
+                ctx.restore();
+
+                // Ghost target circle at end of aim line
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(cue.x + ux * 175, cue.y + uy * 175, BALL_R, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Wooden Cue Stick behind cue ball
+                const pullBack = 16 + powerRatio * 24;
+                const stickLen = 145;
+                const startX = cue.x - ux * pullBack;
+                const startY = cue.y - uy * pullBack;
+                const endX = cue.x - ux * (pullBack + stickLen);
+                const endY = cue.y - uy * (pullBack + stickLen);
+
+                ctx.lineCap = 'round';
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 5.5;
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+
+                // Blue chalk tip
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 5.5;
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(cue.x - ux * (pullBack + 5), cue.y - uy * (pullBack + 5));
+                ctx.stroke();
+            }
+
             function step() {
                 if (!document.getElementById('pool-canvas')) return;
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                // Pockets
-                [[12,12],[260,10],[508,12],[12,258],[260,260],[508,258]].forEach(([px,py]) => {
-                    ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI*2); ctx.fill();
-                });
+                drawTable();
+
                 balls.forEach((b, i) => {
-                    b.x += b.vx; b.y += b.vy; b.vx *= 0.985; b.vy *= 0.985;
-                    if (b.x < 18 || b.x > canvas.width - 18) b.vx *= -1;
-                    if (b.y < 18 || b.y > canvas.height - 18) b.vy *= -1;
-                    for (let j = i + 1; j < balls.length; j++) {
-                        const o = balls[j], dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy);
-                        if (d > 0 && d < 20) {
-                            const nx = dx / d, ny = dy / d, p = (b.vx - o.vx) * nx + (b.vy - o.vy) * ny;
-                            b.vx -= p * nx; b.vy -= p * ny; o.vx += p * nx; o.vy += p * ny;
+                    if (b.pocketed) return;
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    b.vx *= 0.986;
+                    b.vy *= 0.986;
+                    if (Math.abs(b.vx) < 0.04) b.vx = 0;
+                    if (Math.abs(b.vy) < 0.04) b.vy = 0;
+
+                    for (const p of pockets) {
+                        if (Math.hypot(b.x - p.x, b.y - p.y) < POCKET_R - 1) {
+                            if (b.num === 0) {
+                                b.x = 165;
+                                b.y = canvas.height / 2;
+                                b.vx = 0;
+                                b.vy = 0;
+                                updatePoolHud('Scratch! Cue ball reset.');
+                            } else {
+                                b.pocketed = true;
+                                b.vx = 0;
+                                b.vy = 0;
+                                scores[currentPlayer] += 1;
+                                pocketedThisTurn = true;
+                                updatePoolHud(`Ball #${b.num} pocketed by Player ${currentPlayer}!`);
+                            }
+                            break;
                         }
                     }
-                    ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, Math.PI*2); ctx.fill();
+
+                    if (b.pocketed) return;
+
+                    const minX = RAIL + BALL_R + 2;
+                    const maxX = canvas.width - RAIL - BALL_R - 2;
+                    const minY = RAIL + BALL_R + 2;
+                    const maxY = canvas.height - RAIL - BALL_R - 2;
+                    if (b.x < minX) { b.x = minX; b.vx = Math.abs(b.vx) * 0.9; }
+                    if (b.x > maxX) { b.x = maxX; b.vx = -Math.abs(b.vx) * 0.9; }
+                    if (b.y < minY) { b.y = minY; b.vy = Math.abs(b.vy) * 0.9; }
+                    if (b.y > maxY) { b.y = maxY; b.vy = -Math.abs(b.vy) * 0.9; }
+
+                    for (let j = i + 1; j < balls.length; j++) {
+                        const o = balls[j];
+                        if (o.pocketed) continue;
+                        const dx = o.x - b.x;
+                        const dy = o.y - b.y;
+                        const d = Math.hypot(dx, dy);
+                        const minDist = BALL_R * 2;
+                        if (d > 0 && d < minDist) {
+                            const nx = dx / d;
+                            const ny = dy / d;
+                            const overlap = (minDist - d) / 2;
+                            b.x -= nx * overlap;
+                            b.y -= ny * overlap;
+                            o.x += nx * overlap;
+                            o.y += ny * overlap;
+
+                            const p = (b.vx - o.vx) * nx + (b.vy - o.vy) * ny;
+                            if (p > 0) {
+                                b.vx -= p * nx;
+                                b.vy -= p * ny;
+                                o.vx += p * nx;
+                                o.vy += p * ny;
+                            }
+                        }
+                    }
                 });
+
+                if (wasMoving && !anyBallMoving()) {
+                    wasMoving = false;
+                    const remaining = balls.filter(b => b.num > 0 && !b.pocketed).length;
+                    if (remaining === 0) {
+                        const winner = scores[1] >= scores[2] ? 'Player 1' : 'Player 2';
+                        updatePoolHud(`🏆 Rack cleared! ${winner} wins!`);
+                    } else if (!pocketedThisTurn) {
+                        currentPlayer = currentPlayer === 1 ? 2 : 1;
+                        updatePoolHud(`Aim with mouse & click to shoot!`);
+                    } else {
+                        updatePoolHud(`Nice shot! Player ${currentPlayer} shoots again!`);
+                    }
+                }
+
+                balls.forEach(drawBall);
+                drawAimingGuideAndCue();
+                requestAnimationFrame(step);
+            }
+            step();
+        }
+
+        /* --- Built-in Neon Snake Arcade --- */
+        function renderBuiltInSnake() {
+            const arena = document.getElementById('builtin-mp-arena');
+            arena.innerHTML = `
+                <div class="flex items-center justify-between w-full max-w-[360px] text-xs font-extrabold">
+                    <span id="snake-score-lbl" class="text-emerald-300">🐍 Score: 0</span>
+                    <span class="text-zinc-400">Arrow Keys / WASD</span>
+                    <button onclick="renderBuiltInSnake()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white">Restart</button>
+                </div>
+                <canvas id="snake-canvas" width="360" height="320" class="rounded-2xl border border-emerald-400/35 bg-zinc-950 shadow-xl"></canvas>
+            `;
+            const canvas = document.getElementById('snake-canvas');
+            const ctx = canvas.getContext('2d');
+            const grid = 20;
+            let snake = [{ x: 160, y: 160 }, { x: 140, y: 160 }, { x: 120, y: 160 }];
+            let dx = grid, dy = 0;
+            let food = { x: 240, y: 160 };
+            let score = 0;
+            let alive = true;
+
+            const keyHandler = (e) => {
+                if (!document.getElementById('snake-canvas')) {
+                    window.removeEventListener('keydown', keyHandler);
+                    return;
+                }
+                const k = e.key.toLowerCase();
+                if ((k === 'arrowup' || k === 'w') && dy === 0) { dx = 0; dy = -grid; }
+                else if ((k === 'arrowdown' || k === 's') && dy === 0) { dx = 0; dy = grid; }
+                else if ((k === 'arrowleft' || k === 'a') && dx === 0) { dx = -grid; dy = 0; }
+                else if ((k === 'arrowright' || k === 'd') && dx === 0) { dx = grid; dy = 0; }
+            };
+            window.addEventListener('keydown', keyHandler);
+
+            const timer = setInterval(() => {
+                if (!document.getElementById('snake-canvas') || !alive) {
+                    clearInterval(timer);
+                    return;
+                }
+                const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+                if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height ||
+                    snake.some(s => s.x === head.x && s.y === head.y)) {
+                    alive = false;
+                    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.font = 'bold 20px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`Game Over! Score: ${score}`, canvas.width / 2, canvas.height / 2);
+                    return;
+                }
+                snake.unshift(head);
+                if (head.x === food.x && head.y === food.y) {
+                    score += 10;
+                    const lbl = document.getElementById('snake-score-lbl');
+                    if (lbl) lbl.textContent = `🐍 Score: ${score}`;
+                    food = {
+                        x: Math.floor(Math.random() * (canvas.width / grid)) * grid,
+                        y: Math.floor(Math.random() * (canvas.height / grid)) * grid
+                    };
+                } else {
+                    snake.pop();
+                }
+
+                ctx.fillStyle = '#09090b';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.arc(food.x + grid / 2, food.y + grid / 2, 8, 0, Math.PI * 2);
+                ctx.fill();
+
+                snake.forEach((part, idx) => {
+                    ctx.fillStyle = idx === 0 ? '#34d399' : '#10b981';
+                    ctx.fillRect(part.x + 1, part.y + 1, grid - 2, grid - 2);
+                });
+            }, 115);
+        }
+
+        /* --- Built-in Cyber Pong --- */
+        function renderBuiltInPong() {
+            const arena = document.getElementById('builtin-mp-arena');
+            arena.innerHTML = `
+                <div class="flex items-center justify-between w-full max-w-[480px] text-xs font-extrabold">
+                    <span id="pong-score" class="text-indigo-300">You: 0 • CPU: 0</span>
+                    <span class="text-zinc-400">Move mouse vertically</span>
+                    <button onclick="renderBuiltInPong()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white">Reset</button>
+                </div>
+                <canvas id="pong-canvas" width="480" height="280" class="rounded-2xl border border-indigo-400/35 bg-zinc-950 max-w-full shadow-xl"></canvas>
+            `;
+            const canvas = document.getElementById('pong-canvas');
+            const ctx = canvas.getContext('2d');
+            let p1Y = 105, p2Y = 105, bx = 240, by = 140, bvx = 4.2, bvy = 3.1, s1 = 0, s2 = 0;
+
+            canvas.onmousemove = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+                p1Y = Math.max(0, Math.min(canvas.height - 70, my - 35));
+            };
+
+            function step() {
+                if (!document.getElementById('pong-canvas')) return;
+                bx += bvx; by += bvy;
+                if (by < 8 || by > canvas.height - 8) bvy *= -1;
+                p2Y += ((by - 35) - p2Y) * 0.08;
+
+                if (bx < 24 && by > p1Y && by < p1Y + 70) { bvx = Math.abs(bvx) * 1.04; }
+                if (bx > canvas.width - 24 && by > p2Y && by < p2Y + 70) { bvx = -Math.abs(bvx) * 1.04; }
+
+                if (bx < 0) { s2++; bx = 240; by = 140; bvx = 4.2; }
+                if (bx > canvas.width) { s1++; bx = 240; by = 140; bvx = -4.2; }
+                const sc = document.getElementById('pong-score');
+                if (sc) sc.textContent = `You: ${s1} • CPU: ${s2}`;
+
+                ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#6366f1'; ctx.fillRect(12, p1Y, 10, 70);
+                ctx.fillStyle = '#f43f5e'; ctx.fillRect(canvas.width - 22, p2Y, 10, 70);
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+                requestAnimationFrame(step);
+            }
+            step();
+        }
+
+        /* --- Built-in Pulse Flappy Dash --- */
+        function renderBuiltInFlappy() {
+            const arena = document.getElementById('builtin-mp-arena');
+            arena.innerHTML = `
+                <div class="flex items-center justify-between w-full max-w-[360px] text-xs font-extrabold">
+                    <span id="flappy-score" class="text-amber-300">🐦 Score: 0</span>
+                    <span class="text-zinc-400">Click canvas to flap!</span>
+                    <button onclick="renderBuiltInFlappy()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white">Restart</button>
+                </div>
+                <canvas id="flappy-canvas" width="360" height="300" class="rounded-2xl border border-amber-400/35 bg-sky-950 cursor-pointer shadow-xl"></canvas>
+            `;
+            const canvas = document.getElementById('flappy-canvas');
+            const ctx = canvas.getContext('2d');
+            let birdY = 140, vel = 0, pipes = [{ x: 360, top: 90 }], score = 0, alive = true;
+            canvas.onclick = () => { if (alive) vel = -5.5; };
+
+            function step() {
+                if (!document.getElementById('flappy-canvas') || !alive) return;
+                vel += 0.32; birdY += vel;
+                if (pipes[pipes.length - 1].x < 190) pipes.push({ x: 370, top: 45 + Math.random() * 125 });
+                pipes.forEach(p => {
+                    p.x -= 2.6;
+                    if (Math.abs(p.x - 80) < 22 && (birdY - 10 < p.top || birdY + 10 > p.top + 95)) alive = false;
+                    if (!p.passed && p.x < 60) { p.passed = true; score++; const el = document.getElementById('flappy-score'); if (el) el.textContent = `🐦 Score: ${score}`; }
+                });
+                if (birdY < 0 || birdY > canvas.height) alive = false;
+
+                ctx.fillStyle = '#0c4a6e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#10b981';
+                pipes.forEach(p => {
+                    ctx.fillRect(p.x, 0, 34, p.top);
+                    ctx.fillRect(p.x, p.top + 95, 34, canvas.height);
+                });
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(80, birdY, 12, 0, Math.PI * 2); ctx.fill();
+                if (!alive) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Inter, sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText(`Crashed! Score: ${score}`, 180, 150);
+                    return;
+                }
+                requestAnimationFrame(step);
+            }
+            step();
+        }
+
+        /* --- Built-in 2048 Number Merge --- */
+        function renderBuiltIn2048() {
+            const arena = document.getElementById('builtin-mp-arena');
+            let board = Array(16).fill(0);
+            function addTile() {
+                const empty = board.map((v, i) => v === 0 ? i : -1).filter(i => i !== -1);
+                if (empty.length) board[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+            }
+            addTile(); addTile();
+
+            function slideRow(row) {
+                let arr = row.filter(v => v !== 0);
+                for (let i = 0; i < arr.length - 1; i++) {
+                    if (arr[i] === arr[i + 1]) { arr[i] *= 2; arr[i + 1] = 0; }
+                }
+                arr = arr.filter(v => v !== 0);
+                while (arr.length < 4) arr.push(0);
+                return arr;
+            }
+
+            window.move2048 = (dir) => {
+                const prev = board.join(',');
+                for (let i = 0; i < 4; i++) {
+                    let line = dir === 'L' || dir === 'R'
+                        ? [board[i*4], board[i*4+1], board[i*4+2], board[i*4+3]]
+                        : [board[i], board[i+4], board[i+8], board[i+12]];
+                    if (dir === 'R' || dir === 'D') line.reverse();
+                    line = slideRow(line);
+                    if (dir === 'R' || dir === 'D') line.reverse();
+                    for (let j = 0; j < 4; j++) {
+                        if (dir === 'L' || dir === 'R') board[i*4+j] = line[j];
+                        else board[i + j*4] = line[j];
+                    }
+                }
+                if (board.join(',') !== prev) addTile();
+                draw();
+            };
+
+            function draw() {
+                arena.innerHTML = `
+                    <div class="text-xs font-extrabold text-amber-300">🔢 2048 Merge • Slide tiles to reach 2048!</div>
+                    <div class="grid grid-cols-4 gap-2 p-3 rounded-2xl bg-zinc-900 border border-white/15">
+                        ${board.map(v => `<div class="w-14 h-14 rounded-xl flex items-center justify-center font-black text-sm ${v ? 'bg-indigo-500/35 text-white border border-indigo-400/40' : 'bg-black/50 text-zinc-700'}">${v || ''}</div>`).join('')}
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="move2048('L')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">⬅ Left</button>
+                        <button onclick="move2048('U')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">⬆ Up</button>
+                        <button onclick="move2048('D')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">⬇ Down</button>
+                        <button onclick="move2048('R')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">➡ Right</button>
+                        <button onclick="renderBuiltIn2048()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-bold">Reset</button>
+                    </div>
+                `;
+            }
+            draw();
+        }
+
+        /* --- Built-in Emoji Memory Match --- */
+        function renderBuiltInMemory() {
+            const arena = document.getElementById('builtin-mp-arena');
+            const icons = ['🚀','🎮','🦊','🔥','⚡','👑','💎','🎧'];
+            const deck = [...icons, ...icons].sort(() => Math.random() - 0.5).map((icon, i) => ({ id: i, icon, open: false, matched: false }));
+            let flipped = [], moves = 0;
+
+            window.flipMemCard = (idx) => {
+                const c = deck[idx];
+                if (!c || c.open || c.matched || flipped.length >= 2) return;
+                c.open = true;
+                flipped.push(c);
+                draw();
+                if (flipped.length === 2) {
+                    moves++;
+                    const [a, b] = flipped;
+                    if (a.icon === b.icon) {
+                        a.matched = b.matched = true;
+                        flipped = [];
+                        draw();
+                    } else {
+                        setTimeout(() => { a.open = b.open = false; flipped = []; draw(); }, 650);
+                    }
+                }
+            };
+
+            function draw() {
+                arena.innerHTML = `
+                    <div class="text-xs font-extrabold text-indigo-300">🧠 Memory Match • Moves: ${moves}</div>
+                    <div class="grid grid-cols-4 gap-2">
+                        ${deck.map((c, idx) => `<button onclick="flipMemCard(${idx})" class="w-14 h-14 rounded-xl text-xl font-bold border ${c.open || c.matched ? 'bg-indigo-500/30 border-indigo-400/50' : 'bg-white/10 border-white/15'}">${c.open || c.matched ? c.icon : '❓'}</button>`).join('')}
+                    </div>
+                    <button onclick="renderBuiltInMemory()" class="px-4 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">New Shuffle</button>
+                `;
+            }
+            draw();
+        }
+
+        /* --- Built-in Rock Paper Scissors Blitz --- */
+        function renderBuiltInRPS() {
+            const arena = document.getElementById('builtin-mp-arena');
+            let wins = 0, losses = 0;
+            window.playRpsRound = (pick) => {
+                const opts = ['Rock', 'Paper', 'Scissors'];
+                const cpu = opts[Math.floor(Math.random() * 3)];
+                let res = 'Draw!';
+                if ((pick === 'Rock' && cpu === 'Scissors') || (pick === 'Paper' && cpu === 'Rock') || (pick === 'Scissors' && cpu === 'Paper')) {
+                    wins++; res = 'You Win! 🎉';
+                } else if (pick !== cpu) {
+                    losses++; res = 'CPU Wins!';
+                }
+                document.getElementById('rps-res').textContent = `You: ${pick} vs CPU: ${cpu} → ${res}`;
+                document.getElementById('rps-score').textContent = `Wins: ${wins} • Losses: ${losses}`;
+            };
+            arena.innerHTML = `
+                <div id="rps-score" class="text-xs font-extrabold text-emerald-300">Wins: 0 • Losses: 0</div>
+                <div id="rps-res" class="text-sm font-black text-white">Choose your move below!</div>
+                <div class="flex gap-3">
+                    <button onclick="playRpsRound('Rock')" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-sm font-extrabold">🪨 Rock</button>
+                    <button onclick="playRpsRound('Paper')" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-sm font-extrabold">📄 Paper</button>
+                    <button onclick="playRpsRound('Scissors')" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-sm font-extrabold">✂️ Scissors</button>
+                </div>
+            `;
+        }
+
+        /* --- Built-in Classic Block Stacker --- */
+        function renderBuiltInTetris() {
+            const arena = document.getElementById('builtin-mp-arena');
+            arena.innerHTML = `
+                <div class="flex items-center justify-between w-full max-w-[260px] text-xs font-extrabold">
+                    <span id="tetris-score" class="text-sky-300">🧱 Score: 0</span>
+                    <button onclick="renderBuiltInTetris()" class="px-2.5 py-1 rounded-lg bg-white/10 text-white">Restart</button>
+                </div>
+                <canvas id="tetris-canvas" width="200" height="320" class="rounded-2xl border border-sky-400/35 bg-zinc-950 shadow-xl"></canvas>
+                <div class="flex gap-2">
+                    <button onclick="tetrisMove(-1)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">⬅</button>
+                    <button onclick="tetrisRotate()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">🔄 Rotate</button>
+                    <button onclick="tetrisMove(1)" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">➡</button>
+                    <button onclick="tetrisDrop()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold">⬇</button>
+                </div>
+            `;
+            const canvas = document.getElementById('tetris-canvas');
+            const ctx = canvas.getContext('2d');
+            const COLS = 10, ROWS = 16, SZ = 20;
+            const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+            const shapes = [[[1,1,1,1]], [[1,1],[1,1]], [[0,1,0],[1,1,1]], [[1,0,0],[1,1,1]], [[0,0,1],[1,1,1]]];
+            let cur = { m: shapes[0], x: 3, y: 0 }, score = 0;
+
+            function spawn() {
+                cur = { m: shapes[Math.floor(Math.random() * shapes.length)], x: 3, y: 0 };
+            }
+            function collide(nx, ny, nm) {
+                for (let r = 0; r < nm.length; r++)
+                    for (let c = 0; c < nm[r].length; c++)
+                        if (nm[r][c] && (nx+c < 0 || nx+c >= COLS || ny+r >= ROWS || (ny+r >= 0 && grid[ny+r][nx+c]))) return true;
+                return false;
+            }
+            window.tetrisMove = (d) => { if (!collide(cur.x + d, cur.y, cur.m)) cur.x += d; draw(); };
+            window.tetrisRotate = () => {
+                const rot = cur.m[0].map((_, i) => cur.m.map(row => row[i]).reverse());
+                if (!collide(cur.x, cur.y, rot)) cur.m = rot;
+                draw();
+            };
+            window.tetrisDrop = () => {
+                if (!collide(cur.x, cur.y + 1, cur.m)) cur.y++;
+                else {
+                    cur.m.forEach((row, r) => row.forEach((v, c) => { if (v && cur.y + r >= 0) grid[cur.y + r][cur.x + c] = 1; }));
+                    for (let r = ROWS - 1; r >= 0; r--) {
+                        if (grid[r].every(v => v)) { grid.splice(r, 1); grid.unshift(Array(COLS).fill(0)); score += 100; r++; }
+                    }
+                    const sc = document.getElementById('tetris-score');
+                    if (sc) sc.textContent = `🧱 Score: ${score}`;
+                    spawn();
+                }
+                draw();
+            };
+            function draw() {
+                if (!document.getElementById('tetris-canvas')) return;
+                ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                for (let r = 0; r < ROWS; r++)
+                    for (let c = 0; c < COLS; c++)
+                        if (grid[r][c]) { ctx.fillStyle = '#6366f1'; ctx.fillRect(c*SZ+1, r*SZ+1, SZ-2, SZ-2); }
+                cur.m.forEach((row, r) => row.forEach((v, c) => {
+                    if (v) { ctx.fillStyle = '#38bdf8'; ctx.fillRect((cur.x+c)*SZ+1, (cur.y+r)*SZ+1, SZ-2, SZ-2); }
+                }));
+            }
+            const iv = setInterval(() => {
+                if (!document.getElementById('tetris-canvas')) { clearInterval(iv); return; }
+                window.tetrisDrop();
+            }, 550);
+            draw();
+        }
+
+        /* --- Built-in Neon Brick Breaker --- */
+        function renderBuiltInBreakout() {
+            const arena = document.getElementById('builtin-mp-arena');
+            arena.innerHTML = `
+                <div class="flex items-center justify-between w-full max-w-[440px] text-xs font-extrabold">
+                    <span id="brk-score" class="text-rose-300">🧱 Score: 0</span>
+                    <span class="text-zinc-400">Move mouse to steer paddle</span>
+                    <button onclick="renderBuiltInBreakout()" class="px-2.5 py-1 rounded-lg bg-white/10 text-white">Restart</button>
+                </div>
+                <canvas id="brk-canvas" width="440" height="290" class="rounded-2xl border border-rose-400/35 bg-zinc-950 max-w-full shadow-xl"></canvas>
+            `;
+            const canvas = document.getElementById('brk-canvas');
+            const ctx = canvas.getContext('2d');
+            let padX = 180, bx = 220, by = 220, vx = 3.4, vy = -3.4, score = 0;
+            const bricks = [];
+            const colors = ['#f43f5e', '#f59e0b', '#10b981', '#6366f1'];
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 7; c++) {
+                    bricks.push({ x: 16 + c * 59, y: 24 + r * 22, w: 53, h: 15, color: colors[r], alive: true });
+                }
+            }
+            canvas.onmousemove = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+                padX = Math.max(0, Math.min(canvas.width - 80, mx - 40));
+            };
+            function step() {
+                if (!document.getElementById('brk-canvas')) return;
+                bx += vx; by += vy;
+                if (bx < 7 || bx > canvas.width - 7) vx *= -1;
+                if (by < 7) vy *= -1;
+                if (by > canvas.height - 24 && bx > padX && bx < padX + 80) vy = -Math.abs(vy);
+                if (by > canvas.height) { bx = 220; by = 220; vy = -3.4; }
+
+                bricks.forEach(b => {
+                    if (b.alive && bx > b.x && bx < b.x + b.w && by > b.y && by < b.y + b.h) {
+                        b.alive = false; vy *= -1; score += 10;
+                        const el = document.getElementById('brk-score');
+                        if (el) el.textContent = `🧱 Score: ${score}`;
+                    }
+                });
+
+                ctx.fillStyle = '#09090b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                bricks.forEach(b => {
+                    if (b.alive) { ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h); }
+                });
+                ctx.fillStyle = '#38bdf8'; ctx.fillRect(padX, canvas.height - 16, 80, 10);
+                ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
                 requestAnimationFrame(step);
             }
             step();
@@ -3992,7 +5467,7 @@
                     ? availableFriends.map(f => `
                         <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 cursor-pointer">
                             <input type="checkbox" value="${escapeHtml(f.tag)}" class="group-friend-chk accent-indigo-500">
-                            <span>escapeHtml(f.name)<spanclass="monotext-zinc-400">({escapeHtml(f.tag)})</span></span>
+                            <span>${escapeHtml(f.name)} <span class="mono text-zinc-400">(${escapeHtml(f.tag)})</span></span>
                         </label>
                     `).join('')
                     : '<div class="text-zinc-400">Add friends first or share the Group Invite Code after creating!</div>';
@@ -4035,6 +5510,9 @@
             document.getElementById(id).classList.add('hidden');
         }
 
+        const ADMIN_PASSCODE = 'pulse_chat';
+        let adminUnlocked = false;
+
         function openAdminModal() {
             const mediaInfo = document.getElementById('admin-media-info');
             if (mediaInfo) {
@@ -4044,7 +5522,593 @@
             }
             const bannerInput = document.getElementById('admin-banner-input');
             if (bannerInput) bannerInput.value = state.christmasBannerText;
+            if (adminUnlocked) renderAdminDashboard();
             openModal('admin-modal');
+        }
+
+        function verifyAdminPasscode() {
+            const input = document.getElementById('admin-passcode-input');
+            const val = (input ? input.value : '').trim();
+            if (val === ADMIN_PASSCODE) {
+                adminUnlocked = true;
+                if (input) input.value = '';
+                document.getElementById('admin-lock-box').classList.add('hidden');
+                document.getElementById('admin-console-panel').classList.remove('hidden');
+                renderAdminDashboard();
+                showToast('🛡️ Admin Console unlocked');
+            } else {
+                showToast('❌ Incorrect admin code');
+            }
+        }
+
+        function lockAdminConsole() {
+            adminUnlocked = false;
+            document.getElementById('admin-console-panel').classList.add('hidden');
+            document.getElementById('admin-lock-box').classList.remove('hidden');
+        }
+
+        function adminAddFlaggedUser(prefillTag, prefillReason) {
+            const tagEl = document.getElementById('admin-flag-tag-input');
+            const reasonEl = document.getElementById('admin-flag-reason-input');
+            const tag = (prefillTag || (tagEl ? tagEl.value : '')).trim();
+            const reason = (prefillReason || (reasonEl ? reasonEl.value : '')).trim() || 'Needs review / ban';
+            if (!tag || !tag.includes('#')) {
+                showToast('Enter a valid User#0000 tag');
+                return;
+            }
+            if (!state.flaggedUsers.some(u => u.tag.toLowerCase() === tag.toLowerCase())) {
+                state.flaggedUsers.push({
+                    tag,
+                    name: tag.split('#')[0],
+                    reason,
+                    flaggedAt: Date.now()
+                });
+                saveState();
+            }
+            if (!prefillTag && tagEl) tagEl.value = '';
+            if (!prefillReason && reasonEl) reasonEl.value = '';
+            renderAdminDashboard();
+        }
+
+        function adminRemoveFlaggedUser(tag) {
+            state.flaggedUsers = state.flaggedUsers.filter(u => u.tag.toLowerCase() !== tag.toLowerCase());
+            saveState();
+            renderAdminDashboard();
+        }
+
+        const BAN_STORAGE_KEY = 'pulsechat_active_ban_v1';
+        let banCountdownTimer = null;
+
+        function getSelectedAdminBanDuration() {
+            const sel = document.getElementById('admin-ban-duration-select');
+            const ms = sel ? Number(sel.value) : 0;
+            const label = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'Permanent';
+            return {
+                durationMs: ms,
+                durationLabel: ms > 0 ? label : 'Permanent',
+                expiresAt: ms > 0 ? (Date.now() + ms) : null
+            };
+        }
+
+        function adminBanUser(tag, reason, customDuration = null) {
+            if (!tag || tag.toLowerCase() === state.me.tag.toLowerCase()) {
+                showToast("You can't ban yourself!");
+                return;
+            }
+            const cleanReason = (reason || 'Banned by Admin').trim();
+            const dur = customDuration || getSelectedAdminBanDuration();
+            const bannedAt = Date.now();
+
+            state.flaggedUsers = state.flaggedUsers.filter(u => u.tag.toLowerCase() !== tag.toLowerCase());
+            const existing = state.blockedUsers.find(b => b.tag.toLowerCase() === tag.toLowerCase());
+            if (!existing) {
+                state.blockedUsers.push({
+                    tag,
+                    name: tag.split('#')[0],
+                    reason: cleanReason,
+                    durationLabel: dur.durationLabel,
+                    expiresAt: dur.expiresAt,
+                    isAdminBan: true,
+                    blockedAt: bannedAt
+                });
+            } else {
+                existing.reason = cleanReason;
+                existing.durationLabel = dur.durationLabel;
+                existing.expiresAt = dur.expiresAt;
+                existing.isAdminBan = true;
+                existing.blockedAt = bannedAt;
+            }
+            saveState();
+            renderSidebar();
+            renderMessages();
+            renderAdminDashboard();
+
+            const banPayload = {
+                type: 'admin_ban',
+                targetTag: tag,
+                reason: cleanReason,
+                durationLabel: dur.durationLabel,
+                expiresAt: dur.expiresAt,
+                bannedAt
+            };
+            publishPacket(banPayload, tag);
+            publishPacket(banPayload, null);
+            showToast(`🚫 Banned ${tag} (${dur.durationLabel})`);
+        }
+
+        function adminBanDirect() {
+            const tagEl = document.getElementById('admin-ban-tag-input');
+            const reasonEl = document.getElementById('admin-ban-reason-input');
+            const tag = (tagEl ? tagEl.value : '').trim();
+            const reason = (reasonEl ? reasonEl.value : '').trim() || 'Banned by Admin';
+            if (!tag || !tag.includes('#')) {
+                showToast('Enter a valid User#0000 tag');
+                return;
+            }
+            adminBanUser(tag, reason);
+            if (tagEl) tagEl.value = '';
+            if (reasonEl) reasonEl.value = '';
+        }
+
+        function adminUnbanUser(tag) {
+            unblockUser(tag);
+            renderAdminDashboard();
+            const unbanPayload = {
+                type: 'admin_unban',
+                targetTag: tag
+            };
+            publishPacket(unbanPayload, tag);
+            publishPacket(unbanPayload, null);
+        }
+
+        function adminApproveUser(tag) {
+            if (!adminUnlocked) {
+                showToast('🔒 Enter the Admin Code to unlock the Admin Console first.');
+                return;
+            }
+            const cleanTag = String(tag || '').trim();
+            if (!cleanTag || !cleanTag.includes('#')) {
+                showToast('Enter a valid User#0000 tag');
+                return;
+            }
+
+            if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
+            if (!Array.isArray(state.approvedUsers)) state.approvedUsers = [];
+            if (!Array.isArray(state.deniedUsers)) state.deniedUsers = [];
+
+            state.pendingApprovals = state.pendingApprovals.filter(u => String(u.tag).toLowerCase() !== cleanTag.toLowerCase());
+            state.deniedUsers = state.deniedUsers.filter(t => String(t).toLowerCase() !== cleanTag.toLowerCase());
+            if (!state.approvedUsers.some(t => String(t).toLowerCase() === cleanTag.toLowerCase())) {
+                state.approvedUsers.push(cleanTag);
+            }
+            if (!state.friends.some(f => String(f.tag).toLowerCase() === cleanTag.toLowerCase())) {
+                state.friends.push({ tag: cleanTag, name: cleanTag.split('#')[0], presence: 'online', status: 'Approved Member' });
+            }
+
+            saveState();
+            renderSidebar();
+            renderAdminDashboard();
+
+            const approvePayload = {
+                type: 'admin_approve_user',
+                targetTag: cleanTag,
+                approvedBy: state.me.tag,
+                approvedAt: Date.now()
+            };
+            publishPacket(approvePayload, cleanTag);
+            publishPacket(approvePayload, null);
+            showToast(`✅ Approved ${cleanTag} to start texting`);
+        }
+
+        function adminApproveDirect() {
+            const tagEl = document.getElementById('admin-approve-tag-input');
+            const tag = (tagEl ? tagEl.value : '').trim();
+            if (!tag || !tag.includes('#')) {
+                showToast('Enter a valid User#0000 tag');
+                return;
+            }
+            adminApproveUser(tag);
+            if (tagEl) tagEl.value = '';
+        }
+
+        function adminDenyUser(tag) {
+            if (!adminUnlocked) {
+                showToast('🔒 Enter the Admin Code to unlock the Admin Console first.');
+                return;
+            }
+            const cleanTag = String(tag || '').trim();
+            if (!cleanTag || !cleanTag.includes('#')) {
+                showToast('Enter a valid User#0000 tag');
+                return;
+            }
+            if (isOwnerTag(cleanTag) || cleanTag.toLowerCase() === String(state.me.tag).trim().toLowerCase()) {
+                showToast("You can't deny access to an owner or yourself!");
+                return;
+            }
+
+            if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
+            if (!Array.isArray(state.approvedUsers)) state.approvedUsers = [];
+            if (!Array.isArray(state.deniedUsers)) state.deniedUsers = [];
+
+            state.pendingApprovals = state.pendingApprovals.filter(u => String(u.tag).toLowerCase() !== cleanTag.toLowerCase());
+            state.approvedUsers = state.approvedUsers.filter(t => String(t).toLowerCase() !== cleanTag.toLowerCase());
+            if (!state.deniedUsers.some(t => String(t).toLowerCase() === cleanTag.toLowerCase())) {
+                state.deniedUsers.push(cleanTag);
+            }
+            state.friends = state.friends.filter(f => String(f.tag).toLowerCase() !== cleanTag.toLowerCase());
+
+            saveState();
+            renderSidebar();
+            renderAdminDashboard();
+
+            const denyPayload = {
+                type: 'admin_deny_user',
+                targetTag: cleanTag,
+                deniedBy: state.me.tag,
+                deniedAt: Date.now()
+            };
+            publishPacket(denyPayload, cleanTag);
+            publishPacket(denyPayload, null);
+            showToast(`🚫 Denied access for ${cleanTag}`);
+        }
+
+        function adminDenyDirect() {
+            const tagEl = document.getElementById('admin-approve-tag-input');
+            const tag = (tagEl ? tagEl.value : '').trim();
+            if (!tag || !tag.includes('#')) {
+                showToast('Enter a valid User#0000 tag');
+                return;
+            }
+            adminDenyUser(tag);
+            if (tagEl) tagEl.value = '';
+        }
+
+        function formatBanRemaining(ms) {
+            if (ms <= 0) return '00:00:00';
+            const totalSec = Math.floor(ms / 1000);
+            const days = Math.floor(totalSec / 86400);
+            const hrs = Math.floor((totalSec % 86400) / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            const pad = (n) => String(n).padStart(2, '0');
+            return days > 0
+                ? `${days}d ${pad(hrs)}:${pad(mins)}:${pad(secs)}`
+                : `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+        }
+
+        function applyLocalAccountBan(banInfo) {
+            if (!banInfo) return;
+            if (banInfo.expiresAt && banInfo.expiresAt <= Date.now()) {
+                clearLocalAccountBan();
+                return;
+            }
+            try {
+                localStorage.setItem(BAN_STORAGE_KEY, JSON.stringify(banInfo));
+            } catch (_) {}
+
+            if (callState && callState.active) {
+                try { endCall(); } catch (_) {}
+            }
+
+            const screen = document.getElementById('banned-screen');
+            const tagEl = document.getElementById('banned-screen-tag');
+            const reasonEl = document.getElementById('banned-screen-reason');
+            const durEl = document.getElementById('banned-screen-duration');
+            const countEl = document.getElementById('banned-screen-countdown');
+
+            if (tagEl) tagEl.textContent = banInfo.tag || state.me.tag;
+            if (reasonEl) reasonEl.textContent = banInfo.reason || 'Suspended by Admin';
+            if (durEl) durEl.textContent = banInfo.durationLabel || 'Permanent';
+
+            if (screen) screen.classList.remove('hidden');
+
+            if (banCountdownTimer) clearInterval(banCountdownTimer);
+            if (banInfo.expiresAt) {
+                const tick = () => {
+                    const rem = banInfo.expiresAt - Date.now();
+                    if (rem <= 0) {
+                        clearLocalAccountBan();
+                        return;
+                    }
+                    if (countEl) countEl.textContent = formatBanRemaining(rem);
+                };
+                tick();
+                banCountdownTimer = setInterval(tick, 1000);
+            } else {
+                if (countEl) countEl.textContent = 'Permanent';
+            }
+        }
+
+        function clearLocalAccountBan() {
+            if (banCountdownTimer) {
+                clearInterval(banCountdownTimer);
+                banCountdownTimer = null;
+            }
+            try { localStorage.removeItem(BAN_STORAGE_KEY); } catch (_) {}
+            const screen = document.getElementById('banned-screen');
+            if (screen) screen.classList.add('hidden');
+        }
+
+        function checkAndEnforceActiveBan() {
+            try {
+                const raw = localStorage.getItem(BAN_STORAGE_KEY);
+                if (!raw) return false;
+                const banInfo = JSON.parse(raw);
+                if (banInfo.expiresAt && banInfo.expiresAt <= Date.now()) {
+                    clearLocalAccountBan();
+                    return false;
+                }
+                applyLocalAccountBan(banInfo);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function archiveMessageForAdmin(msg, netChannelId) {
+            if (!msg || !msg.id) return;
+            if (!Array.isArray(state.adminMessageArchive)) state.adminMessageArchive = [];
+            if (state.adminMessageArchive.some(m => m.id === msg.id)) return;
+            state.adminMessageArchive.push({
+                id: msg.id,
+                netChannelId: netChannelId || msg.netChannelId || 'global',
+                senderTag: msg.senderTag || 'Unknown',
+                senderName: msg.senderName || (msg.senderTag ? msg.senderTag.split('#')[0] : 'User'),
+                text: msg.text || '',
+                hasMedia: !!(msg.imageUrl || msg.fileData),
+                timestamp: msg.timestamp || Date.now()
+            });
+            if (state.adminMessageArchive.length > 500) {
+                state.adminMessageArchive = state.adminMessageArchive.slice(-500);
+            }
+            saveState();
+            if (adminUnlocked) renderAdminDashboard();
+        }
+
+        function submitPaidPromotionRequest() {
+            const selected = document.querySelector('input[name="promo-tier"]:checked');
+            const tier = selected ? selected.value : 'Advertisement ($5/month)';
+            const detailsEl = document.getElementById('promo-details-input');
+            const codeEl = document.getElementById('promo-code-input');
+            const details = (detailsEl ? detailsEl.value : '').trim();
+            const code = (codeEl ? codeEl.value : '').trim().toLowerCase();
+
+            if (code !== 'pulse_chat free') {
+                showToast('⚠️ Enter promo code "pulse_chat free" to submit for free.');
+                return;
+            }
+
+            const reqObj = {
+                id: 'promo-' + Date.now() + '-' + Math.random().toString(16).slice(2, 6),
+                requesterTag: state.me.tag,
+                requesterName: state.me.name,
+                tier,
+                details: details || `Requested: ${tier}`,
+                codeUsed: 'pulse_chat free',
+                timestamp: Date.now()
+            };
+
+            receivePromoRequestForAdmin(reqObj, true);
+
+            AUTO_OWNER_FRIENDS.forEach(owner => {
+                publishPacket({ type: 'promo_request', request: reqObj }, owner.tag);
+            });
+            publishPacket({ type: 'promo_request', request: reqObj }, null);
+
+            if (detailsEl) detailsEl.value = '';
+            if (codeEl) codeEl.value = '';
+            closeModal('paid-promotion-modal');
+            showToast('🎉 Code "pulse_chat free" redeemed! Request sent to the Admin bar.');
+        }
+
+        function receivePromoRequestForAdmin(reqObj, isLocalSubmit = false) {
+            if (!reqObj || !reqObj.id) return;
+            if (!Array.isArray(state.promoRequests)) state.promoRequests = [];
+            if (state.promoRequests.some(r => r.id === reqObj.id)) return;
+
+            state.promoRequests.unshift(reqObj);
+            saveState();
+
+            const badge = document.getElementById('admin-promo-badge');
+            if (badge) badge.classList.remove('hidden');
+
+            if (!isLocalSubmit && (isOwnerTag(state.me.tag) || adminUnlocked)) {
+                showToast(`💎 Promo Request from ${reqObj.requesterTag}: ${reqObj.tier}`);
+            }
+            if (adminUnlocked) renderAdminDashboard();
+        }
+
+        function adminDismissPromoRequest(id) {
+            state.promoRequests = (state.promoRequests || []).filter(r => r.id !== id);
+            if (state.promoRequests.length === 0) {
+                const badge = document.getElementById('admin-promo-badge');
+                if (badge) badge.classList.add('hidden');
+            }
+            saveState();
+            renderAdminDashboard();
+        }
+
+        function renderAdminDashboard() {
+            if (!adminUnlocked) return;
+            const knownMap = new Map();
+            knownMap.set(state.me.tag, { tag: state.me.tag, name: `${state.me.name} (You)`, online: true });
+            Object.values(state.peers).forEach(p => knownMap.set(p.tag, { tag: p.tag, name: p.name, online: true }));
+            state.friends.forEach(f => {
+                if (!knownMap.has(f.tag)) knownMap.set(f.tag, { tag: f.tag, name: f.name, online: false });
+            });
+
+            const totalEl = document.getElementById('admin-stat-total');
+            const flaggedEl = document.getElementById('admin-stat-flagged');
+            const bannedEl = document.getElementById('admin-stat-banned');
+            if (totalEl) totalEl.textContent = knownMap.size;
+            if (flaggedEl) flaggedEl.textContent = state.flaggedUsers.length;
+            if (bannedEl) bannedEl.textContent = state.blockedUsers.length;
+
+            const pendingUsers = Array.isArray(state.pendingApprovals) ? state.pendingApprovals : [];
+            const pendingCountEl = document.getElementById('admin-stat-pending');
+            if (pendingCountEl) pendingCountEl.textContent = pendingUsers.length;
+
+            const deniedUsers = Array.isArray(state.deniedUsers) ? state.deniedUsers : [];
+            const pendingListEl = document.getElementById('admin-pending-list');
+            if (pendingListEl) {
+                const pendingHtml = pendingUsers.map(u => `
+                    <div class="px-2 py-1 rounded bg-emerald-500/10 border border-emerald-400/20 flex items-center justify-between gap-1.5">
+                        <span class="mono font-bold text-emerald-200 truncate">${escapeHtml(u.tag)}</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="adminApproveUser('${escapeHtml(u.tag)}')" class="px-2 py-0.5 rounded bg-emerald-600/60 hover:bg-emerald-600 text-white font-bold text-[9px]">Approve</button>
+                            <button onclick="adminDenyUser('${escapeHtml(u.tag)}')" class="px-2 py-0.5 rounded bg-rose-600/60 hover:bg-rose-600 text-white font-bold text-[9px]">Deny</button>
+                        </div>
+                    </div>
+                `).join('');
+                const deniedHtml = deniedUsers.map(tag => `
+                    <div class="px-2 py-1 rounded bg-rose-500/15 border border-rose-400/25 flex items-center justify-between gap-1.5">
+                        <span class="mono font-bold text-rose-200 truncate">🚫 ${escapeHtml(tag)} <span class="text-[8px] text-rose-300/80">(Denied)</span></span>
+                        <button onclick="adminApproveUser('${escapeHtml(tag)}')" class="px-2 py-0.5 rounded bg-emerald-600/50 hover:bg-emerald-600 text-white font-bold text-[9px] shrink-0">Approve</button>
+                    </div>
+                `).join('');
+                pendingListEl.innerHTML = (pendingHtml || deniedHtml)
+                    ? (pendingHtml + deniedHtml)
+                    : '<div class="text-[9px] text-zinc-500 italic px-1">No users waiting for approval.</div>';
+            }
+
+            const usersList = document.getElementById('admin-users-list');
+            if (usersList) {
+                usersList.innerHTML = Array.from(knownMap.values()).map(u => {
+                    const isMe = u.tag === state.me.tag;
+                    const banned = isUserBlocked(u.tag);
+                    return `
+                        <div class="px-2 py-1 rounded bg-white/5 flex items-center justify-between gap-1.5">
+                            <span class="truncate mono text-[9px] text-zinc-200">${u.online ? '🟢' : '⚪'} ${escapeHtml(u.tag)} ${banned ? '<span class="text-rose-400">[BANNED]</span>' : ''}</span>
+                            ${isMe ? '<span class="text-[9px] text-indigo-300">Admin</span>' : `
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="adminDenyUser('${escapeHtml(u.tag)}')" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 text-[9px]">Deny</button>
+                                    <button onclick="adminAddFlaggedUser('${escapeHtml(u.tag)}', 'Flagged from directory')" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[9px]">Flag</button>
+                                    <button onclick="adminBanUser('${escapeHtml(u.tag)}', 'Banned from directory')" class="px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 text-[9px]">Ban</button>
+                                </div>
+                            `}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const flaggedList = document.getElementById('admin-flagged-list');
+            if (flaggedList) {
+                flaggedList.innerHTML = state.flaggedUsers.length
+                    ? state.flaggedUsers.map(f => `
+                        <div class="px-2 py-1 rounded bg-amber-500/10 border border-amber-400/20 flex items-center justify-between gap-1.5">
+                            <div class="min-w-0 truncate">
+                                <span class="mono font-bold text-amber-200">${escapeHtml(f.tag)}</span>
+                                <span class="text-zinc-400"> — ${escapeHtml(f.reason || 'Needs ban')}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="adminBanUser('${escapeHtml(f.tag)}', '${escapeHtml(f.reason || 'Banned')}')" class="px-1.5 py-0.5 rounded bg-rose-600/50 text-white font-bold text-[9px]">Ban</button>
+                                <button onclick="adminRemoveFlaggedUser('${escapeHtml(f.tag)}')" class="px-1 py-0.5 rounded bg-white/10 text-zinc-300 text-[9px]">✕</button>
+                            </div>
+                        </div>
+                    `).join('')
+                    : '<div class="text-[9px] text-zinc-500 italic px-1">No users currently flagged to be banned.</div>';
+            }
+
+            const bannedList = document.getElementById('admin-banned-list');
+            if (bannedList) {
+                bannedList.innerHTML = state.blockedUsers.length
+                    ? state.blockedUsers.map(b => `
+                        <div class="px-2 py-1 rounded bg-rose-500/10 border border-rose-400/20 flex items-center justify-between gap-1.5">
+                            <div class="min-w-0 truncate">
+                                <span class="mono font-bold text-rose-200">${escapeHtml(b.tag)}</span>
+                                <span class="text-amber-300 font-bold"> [${escapeHtml(b.durationLabel || 'Permanent')}]</span>
+                                <span class="text-zinc-400"> — ${escapeHtml(b.reason || 'Banned')}</span>
+                            </div>
+                            <button onclick="adminUnbanUser('${escapeHtml(b.tag)}')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-zinc-200 text-[9px] shrink-0">Unban</button>
+                        </div>
+                    `).join('')
+                    : '<div class="text-[9px] text-zinc-500 italic px-1">No banned users.</div>';
+            }
+
+            const promoBadge = document.getElementById('admin-promo-badge');
+            if (promoBadge) promoBadge.classList.add('hidden');
+
+            const promos = Array.isArray(state.promoRequests) ? state.promoRequests : [];
+            const promoStatEl = document.getElementById('admin-stat-promos');
+            if (promoStatEl) promoStatEl.textContent = promos.length;
+
+            const promoListEl = document.getElementById('admin-promo-list');
+            if (promoListEl) {
+                promoListEl.innerHTML = promos.length
+                    ? promos.map(r => `
+                        <div class="px-2 py-1.5 rounded bg-purple-500/15 border border-purple-400/25 flex items-start justify-between gap-1.5">
+                            <div class="min-w-0">
+                                <div class="font-bold text-purple-200 truncate">👤 ${escapeHtml(r.requesterName)} (<span class="mono">${escapeHtml(r.requesterTag)}</span>)</div>
+                                <div class="text-[9px] text-amber-300 font-bold">${escapeHtml(r.tier)} • Code: ${escapeHtml(r.codeUsed)}</div>
+                                <div class="text-[9px] text-zinc-200 break-words mt-0.5">Wants: ${escapeHtml(r.details)}</div>
+                            </div>
+                            <button onclick="adminDismissPromoRequest('${escapeHtml(r.id)}')" class="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-zinc-200 text-[9px] shrink-0">Done</button>
+                        </div>
+                    `).join('')
+                    : '<div class="text-[9px] text-zinc-500 italic px-1">No paid promotion requests yet.</div>';
+            }
+
+            // Merge local state.messages + global mesh archive so Admin sees everyone's messages
+            const mergedMap = new Map();
+            (Array.isArray(state.adminMessageArchive) ? state.adminMessageArchive : []).forEach(m => mergedMap.set(m.id, m));
+            Object.entries(state.messages || {}).forEach(([rId, list]) => {
+                (list || []).forEach(m => {
+                    if (!mergedMap.has(m.id)) {
+                        mergedMap.set(m.id, {
+                            id: m.id,
+                            netChannelId: m.netChannelId || (rId === ROOM_GLOBAL ? 'global' : rId),
+                            senderTag: m.senderTag,
+                            senderName: m.senderName,
+                            text: m.text || '',
+                            hasMedia: !!(m.imageUrl || m.fileData),
+                            timestamp: m.timestamp || Date.now()
+                        });
+                    }
+                });
+            });
+
+            const filterType = (document.getElementById('admin-msg-filter')?.value || 'all');
+            const searchQuery = (document.getElementById('admin-msg-search')?.value || '').trim().toLowerCase();
+
+            let allMsgs = Array.from(mergedMap.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            const msgStatEl = document.getElementById('admin-stat-msgs');
+            if (msgStatEl) msgStatEl.textContent = allMsgs.length;
+
+            allMsgs = allMsgs.filter(m => {
+                const chan = String(m.netChannelId || 'global');
+                if (filterType === 'global' && chan !== 'global') return false;
+                if (filterType === 'dm' && !chan.startsWith('dm:')) return false;
+                if (filterType === 'grp' && !chan.startsWith('grp')) return false;
+                if (searchQuery) {
+                    const hay = `${m.senderTag} ${m.senderName} ${chan} ${m.text}`.toLowerCase();
+                    if (!hay.includes(searchQuery)) return false;
+                }
+                return true;
+            });
+
+            const allMsgsListEl = document.getElementById('admin-all-messages-list');
+            if (allMsgsListEl) {
+                allMsgsListEl.innerHTML = allMsgs.length
+                    ? allMsgs.slice(0, 150).map(m => {
+                        const timeStr = new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        const chanLabel = m.netChannelId === 'global'
+                            ? '🌐 Global'
+                            : m.netChannelId.startsWith('dm:')
+                                ? `🔒 DM (${m.netChannelId.slice(3).replace('__', ' ↔ ')})`
+                                : `👥 ${m.netChannelId}`;
+                        return `
+                            <div class="px-2 py-1 rounded bg-white/5 border border-white/10 space-y-0.5">
+                                <div class="flex items-center justify-between gap-1 text-[9px]">
+                                    <span class="mono font-bold text-indigo-300 truncate">${escapeHtml(m.senderTag)}</span>
+                                    <span class="text-zinc-500 shrink-0">${timeStr}</span>
+                                </div>
+                                <div class="text-[8px] text-zinc-400 truncate">${escapeHtml(chanLabel)}</div>
+                                <div class="text-[9px] text-zinc-100 break-words">${escapeHtml(m.text || (m.hasMedia ? '[Sent Image / File]' : ''))}</div>
+                            </div>
+                        `;
+                    }).join('')
+                    : '<div class="text-[9px] text-zinc-500 italic px-1">No messages match this filter.</div>';
+            }
         }
 
         function toggleMobileDrawer() {
@@ -4063,7 +6127,7 @@
         }
 
         function copyFriendInviteUrl() {
-            const url = `window.location.origin{window.location.pathname}?add=${encodeURIComponent(state.me.tag)}`;
+            const url = `${window.location.origin}${window.location.pathname}?add=${encodeURIComponent(state.me.tag)}`;
             copyTextToClipboard(url);
             showToast('🔗 Global Invite link copied to clipboard!');
         }
@@ -4096,7 +6160,7 @@
         }
 
         function linkifyText(escaped) {
-            return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="1"target="blank"rel="noopener"class="underlinetext-indigo-200hover:text-white">1</a>');
+            return escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" class="underline text-indigo-200 hover:text-white">$1</a>');
         }
 
         function saveState() {
@@ -4106,6 +6170,14 @@
                     friends: state.friends,
                     incomingRequests: state.incomingRequests,
                     blockedUsers: state.blockedUsers,
+                    flaggedUsers: state.flaggedUsers,
+                    promoRequests: state.promoRequests,
+                    adminMessageArchive: state.adminMessageArchive,
+                    chatApproved: state.chatApproved,
+                    chatDenied: state.chatDenied,
+                    pendingApprovals: state.pendingApprovals,
+                    approvedUsers: state.approvedUsers,
+                    deniedUsers: state.deniedUsers,
                     unreadRooms: state.unreadRooms,
                     unreadSenders: state.unreadSenders,
                     groups: state.groups,
@@ -4128,6 +6200,14 @@
                     if (Array.isArray(parsed.friends)) state.friends = parsed.friends;
                     if (Array.isArray(parsed.incomingRequests)) state.incomingRequests = parsed.incomingRequests;
                     if (Array.isArray(parsed.blockedUsers)) state.blockedUsers = parsed.blockedUsers;
+                    if (Array.isArray(parsed.flaggedUsers)) state.flaggedUsers = parsed.flaggedUsers;
+                    if (Array.isArray(parsed.promoRequests)) state.promoRequests = parsed.promoRequests;
+                    if (Array.isArray(parsed.adminMessageArchive)) state.adminMessageArchive = parsed.adminMessageArchive;
+                    if (typeof parsed.chatApproved === 'boolean') state.chatApproved = parsed.chatApproved;
+                    if (typeof parsed.chatDenied === 'boolean') state.chatDenied = parsed.chatDenied;
+                    if (Array.isArray(parsed.pendingApprovals)) state.pendingApprovals = parsed.pendingApprovals;
+                    if (Array.isArray(parsed.approvedUsers)) state.approvedUsers = parsed.approvedUsers;
+                    if (Array.isArray(parsed.deniedUsers)) state.deniedUsers = parsed.deniedUsers;
                     if (parsed.unreadRooms && typeof parsed.unreadRooms === 'object') state.unreadRooms = parsed.unreadRooms;
                     if (parsed.unreadSenders && typeof parsed.unreadSenders === 'object') state.unreadSenders = parsed.unreadSenders;
                     if (Array.isArray(parsed.groups) && parsed.groups.length) state.groups = parsed.groups;
@@ -4146,11 +6226,14 @@
                 state.me.tag = `User#${disc}`;
                 saveState();
             }
+            ensureAutoOwnerFriends();
+            updateApprovalLockUI();
         }
 
         window.addEventListener('DOMContentLoaded', () => {
             setupAppleWebAppManifest();
             loadState();
+            checkAndEnforceActiveBan();
             initLoginScreen();
             updateIdentityUI();
             applyBackgroundStyles();
@@ -4178,5 +6261,3 @@
         });
     </script>
 </body>
-</html>
-
